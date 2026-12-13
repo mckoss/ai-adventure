@@ -93,6 +93,11 @@ test('installed service worker supports offline reload and continued play', asyn
   await command(page, 'take lamp');
   await command(page, 'inventory');
   await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+  await command(page, 'xyzzy');
+  await expect(page.locator('.scene')).toHaveCount(0);
+  await command(page, 'on');
+  await expect(page.locator('.scene img')).toHaveAttribute('src', '/ai-adventure/rooms/11.webp');
+  await page.locator('.scene img').evaluate((img: HTMLImageElement) => img.decode());
   await context.setOffline(false);
 });
 
@@ -153,4 +158,30 @@ test('finished-game status includes the final completion bonus', async ({ page }
   await expect(page.getByRole('status')).toContainText('Save imported');
   await expect(page.locator('.statusbar')).toContainText('Score 350 / 350');
   await expect(commandInput(page)).toBeDisabled();
+});
+
+test('room art follows travel, restore, light and the edge of coverage', async ({ page }) => {
+  await begin(page);
+  const image = page.locator('.scene img');
+  async function room(id: number) {
+    await expect(image).toHaveAttribute('src', '/ai-adventure/rooms/' + id + '.webp');
+    await image.evaluate((img: HTMLImageElement) => img.decode());
+  }
+  await room(1);
+  await command(page, 'east');
+  await room(3);
+  await command(page, 'take lamp');
+  await page.getByRole('button', { name: 'Save checkpoint' }).click();
+  await command(page, 'xyzzy');
+  await expect(image).toHaveCount(0);
+  await command(page, 'on');
+  await room(11);
+  await command(page, 'east');
+  await room(10);
+  await command(page, 'west');
+  await room(11);
+  await command(page, 'west');
+  await expect(image).toHaveCount(0);
+  await page.getByRole('button', {name: 'Restore', exact: true}).click();
+  await room(3);
 });

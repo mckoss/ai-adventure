@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { createGame, describe, step, score, isGameState, type GameState } from './engine';
+  import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
 
   const version = __APP_VERSION__;
   const saveKey = 'ai-adventure-save-v1';
@@ -10,6 +10,21 @@
   type Save = { format: 'ai-adventure'; version: 1; state: GameState; entries: Entry[] };
   const newGame = () => createGame(crypto.getRandomValues(new Uint32Array(1))[0]);
   let game = newGame();
+  const scenes: Record<number, string> = {
+    1: 'A brick springhouse at the end of a sunlit forest road',
+    2: 'A wooded hill with a road descending toward the distant springhouse',
+    3: 'Sunlight falling across the spring inside the well house',
+    4: 'A clear stream cascading over rocks in a wooded valley',
+    5: 'Open woodland on the rim of a deep valley',
+    6: 'A bend in the dirt road among trees near the valley',
+    7: 'The stream disappearing into a narrow slit in limestone',
+    8: 'A steel grate set into the floor of a dry depression',
+    9: 'Sunlight filtering through the grate into a small limestone chamber',
+    10: 'A low crawl over cobbles with dim light in the distance',
+    11: 'Driftwood and debris beneath a steep underground canyon',
+  };
+  $: scene = !dark(game) && scenes[game.location];
+  $: sceneUrl = import.meta.env.BASE_URL + 'rooms/' + game.location + '.webp';
   let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
   let command = '';
   let history: string[] = [];
@@ -195,6 +210,14 @@
         </aside>
       {/if}
 
+      <div class="room-view" class:illustrated={!!scene}>
+        {#if scene}
+          {#key game.location}
+            <a class="scene" href={sceneUrl} target="_blank" rel="noopener" title="Open full-size illustration">
+              <img src={sceneUrl} alt={scene} width="1344" height="756" />
+            </a>
+          {/key}
+        {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable expedition log must be keyboard accessible.) -->
       <div bind:this={transcript} class="transcript" role="log" aria-label="Adventure transcript" aria-live="polite" aria-relevant="additions" tabindex="0">
         <div class="opening-label" aria-hidden="true">EXPEDITION LOG <span>350-point edition</span></div>
@@ -205,6 +228,8 @@
           </div>
         {/each}
         {#if game.ended}<div class="end-note">This expedition has ended. Start a new adventure, or restore a checkpoint.</div>{/if}
+      </div>
+
       </div>
 
       <div class="command-area">
