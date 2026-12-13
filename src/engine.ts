@@ -362,7 +362,7 @@ const liquidAt = (s: GameState) => {
   return c & 4 ? (c & 2 ? O.OIL : O.WATER) : 0;
 };
 const forced = (loc: number) => data.travel[loc]?.[0]?.motions[0] === 1;
-const dark = (s: GameState) =>
+export const dark = (s: GameState) =>
   !(data.conditions[s.location] & 1) &&
   !(s.prop[O.LAMP] === 1 && here(s, O.LAMP));
 const bit = (loc: number, n: number) =>

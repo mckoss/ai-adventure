@@ -222,3 +222,11 @@ Run `npm run data:check`, `npm run check`, `npm test`, `npm run build`, then
 proof that every possible command sequence is identical to the original.
 
 `npm run test:coverage` produces the optional engine/parser coverage report.
+
+## Room illustrations
+
+The PWA precaches the Honeylight scenes in `public/rooms/<id>.webp`.
+The UI selects a scene by current location and the engine's light check,
+including on restore and lamp changes. Rooms without artwork keep the full
+text view. Images describe fixed scenery. The transcript tracks moving items
+and puzzle changes. The save format is unchanged.

@@ -16,7 +16,8 @@ resume, checkpoints, portable saves, and a room-ID debug toggle. Tests cover
 the original data, puzzle/actor rules, a complete 350-point puzzle replay,
 and browser/offline behavior. See `DESIGN.md` for structures and test scope.
 
-Room illustrations and the future AI extension mode remain backlog work.
+Honeylight illustrations cover rooms 1–11. The remaining rooms and the
+future AI extension mode remain backlog work.
 The sections below retain the original research and suggested architecture;
 the earlier repository snapshot is historical, not the current build setup.
 
