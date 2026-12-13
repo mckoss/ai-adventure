@@ -89,7 +89,13 @@
     input?.focus();
   }
 
-  function navigateHistory(event: KeyboardEvent) {
+  function handleCommandKey(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submit();
+      return;
+    }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       if (historyIndex === history.length) draft = command;
@@ -234,11 +240,27 @@
 
       <div class="command-area">
         {#if notice}<p class="save-notice" role="status">{notice}</p>{/if}
-        <form class="command-form" onsubmit={(event) => { event.preventDefault(); submit(); }}>
+        <div class="command-form">
           <label class="input-prompt" for="command"><span aria-hidden="true">›</span><span class="sr-only">Your command</span></label>
-          <input id="command" type="text" data-lpignore="true" bind:this={input} bind:value={command} onkeydown={navigateHistory} placeholder={game.ended ? 'Expedition complete' : 'What will you do?'} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" disabled={game.ended} />
-          <button class="send-button" type="submit" disabled={!command.trim() || game.ended} aria-label="Submit command">Enter <span aria-hidden="true">↵</span></button>
-        </form>
+          <input
+            id="command"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            bind:this={input}
+            bind:value={command}
+            onkeydown={handleCommandKey}
+            placeholder={game.ended ? 'Expedition complete' : 'What will you do?'}
+            enterkeyhint="send"
+            disabled={game.ended}
+          />
+          <button class="send-button" type="button" onclick={submit} disabled={!command.trim() || game.ended} aria-label="Submit command">Enter <span aria-hidden="true">↵</span></button>
+        </div>
         <div class="statusbar"><span>Turn <strong>{game.turns}</strong></span><span>Score <strong>{score(game, game.ended)}</strong> / 350</span>{#if debugMode}<span>Location <strong>{game.location}</strong></span>{/if}<span class="autosave-label">{autosaveAvailable ? 'Progress autosaved' : 'Autosave unavailable'}</span></div>
       </div>
     </section>
