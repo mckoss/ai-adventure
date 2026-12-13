@@ -103,3 +103,17 @@ Travel buttons follow possible destinations regardless of puzzle conditions.
 Toggle objects or choose a scene state to inspect alternate views. Click the
 large image to zoom. The review uses a temporary game state and never loads
 or writes player saves. Only the game entry is included in the Pages build.
+
+### Reviewing earlier artwork
+
+In a full Git checkout, open the local review page and use **Render** to
+select a previous background. **Compare** keeps the current illustration on
+the left and the selected earlier one on the right. Use the navigation buttons
+to continue comparing rooms. Mobile stacks the images. Each label uses the
+release in which the image changed and a short Git image hash. **Current only**
+means this checkout has no older render for that scene state.
+
+The archive includes committed room images. Keep a desired iteration in a
+commit on main before replacing it. A squash merge retains the final version
+of a branch. Uncommitted drafts and individual intermediate commits from a
+squashed branch do not appear. Use a full clone to review the complete history.
