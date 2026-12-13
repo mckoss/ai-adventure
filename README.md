@@ -1,7 +1,95 @@
-# ai-adventure
+# AI Adventure
 
-AI adventure app.
+Play the classic 1977 Crowther/Woods **Colossal Cave Adventure** in a browser:
+[Start exploring](https://mckoss.com/ai-adventure/).
 
-- [Plan and research](PLAN.md)
-- [Original Adventure sources and provenance](original/README.md)
+A TypeScript engine interprets the original 350-point game's database and
+recreates its puzzles, inventory, travel rules, creatures, scoring, and ending.
+The Svelte PWA works on desktop and mobile and can run offline.
+
+## Playing
+
+Adventure understands short commands, usually one or two words. Answer the
+opening instructions question with `YES` or `NO`, then explore:
+
+```text
+EAST
+TAKE LAMP
+TAKE KEYS
+INVENTORY
+WEST
+```
+
+Use `NORTH`, `SOUTH`, `UP`, `DOWN`, and other directions; abbreviations such as
+`N` and `SW` work. Try `LOOK`, `HELP`, `SCORE`, `TAKE`, `DROP`, `OPEN`, and
+`READ`. The classic vocabulary matches the first five letters of a word.
+The game sometimes asks a follow-up question; answer it before continuing.
+The field guide gives basic controls without revealing puzzle solutions.
+
+Press Enter to submit a command. The up and down arrow keys recall previous
+commands. Enable **Debug mode** to show the current room ID while navigating;
+this preference stays on the device. Use **New adventure** to begin again; confirmation is required.
+
+## Saves and offline play
+
+- Progress resumes automatically in the same browser on the same device.
+- **Save checkpoint** keeps a separate snapshot. **Restore** returns to it.
+  Starting a new adventure replaces automatic progress but keeps the checkpoint.
+- **Export save** downloads a JSON file. **Import save** restores one, including
+  inventory, puzzle state, randomness, pending questions, and recent transcript.
+- Saves stay on your device; there is no account or cloud synchronization.
+  Clearing browser storage removes automatic progress and the checkpoint.
+  Export a file if you want a lasting backup.
+
+Load the game online once and allow its service worker to activate. It can
+then reload and play offline. Install it using the browser's app installation
+menu or **Add to Home Screen**; an **Install app** button appears when the
+browser supports that prompt. Installation is optional for browser play.
+
+## Development
+
+Use Node.js 24 and npm:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite, including `/ai-adventure/`.
+The app version is read from `package.json` and shown in the header.
+
+Before publishing:
+
+```sh
+npm run data:check
+npm run check
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Browser tests use the compiled app through Vite preview. For a manual preview,
+run `npm run preview` after building. CI checks data generation, TypeScript,
+engine tests, the production build, and browser behavior. GitHub Pages deploys
+`dist/` when `main` changes.
+
+Use `npm run test:coverage` for a detailed engine/parser coverage report.
+
+`src/game-data.json` is generated from the original `advent.dat`. After an
+intentional parser or data change, use `npm run data:import` and review the
+generated changes; do not edit the JSON by hand.
+
+## Design and history
+
+- [Engine API, data model, save format, and test scope](DESIGN.md)
+- [Project plan and future backlog](PLAN.md)
+- [Original sources, checksums, provenance, and rights notes](original/README.md)
 - [Classic 1977 game database](original/1977-crowther-woods/advent.dat)
+
+This release is the classic game. A future AI mode may expand the vocabulary
+and morph inventory items and the map; that mode is still to be designed.
+
+The historical sources remain intact. Their archives contain no explicit reuse
+license; this project does not assert public-domain status or assign them a
+new license. See the provenance notes and licensing research in the plan.
