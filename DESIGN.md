@@ -279,3 +279,18 @@ Forced moves can pass through several locations before the next prompt, so
 their illustrations accompany the travel text. A silent move shares the next
 line. Saved transcript entries may include an optional `art` array of local
 asset names. Earlier version 1 saves still load without thumbnails.
+
+### Reviewing visual history
+
+The development server reads the Git history of `public/rooms` only when the
+review page requests its index. Each location and scene variant has a list of
+distinct WebP blob hashes, newest first. The current working image is served
+normally. An older image is read on demand using a hash from the index. No
+archive is copied to `public`, the offline cache or the production build.
+Historical views omit the movable layers because today's placement coordinates
+belong to today's backgrounds. Refresh the reviewer after changing Git history.
+
+Across the cave, the level of craft remains visible even where the structure
+has failed. Broken capitals and worn inlays carry the hall's design into the
+ruined galleries. Teal bands connect the waterworks, fossil reliefs line the
+shell beds and scorched bronze trim survives along the volcanic road.
