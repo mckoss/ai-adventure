@@ -15,3 +15,7 @@
   .room-view.illustrated { grid-template-columns: 100%; }
   .illustrated .transcript { height: 32dvh; min-height: 145px; padding: 16px; }
 }
+
+.entry .thumbnail { width:min(190px,100%); aspect-ratio:16/9; border-radius:4px }
+.entry.inventory { display:flex; align-items:center; gap:14px; margin-bottom:8px }
+.entry.inventory .thumbnail { width:44px; height:44px; object-fit:contain }

@@ -15,9 +15,8 @@
     {#each items as item (item.id)}
       <span class="prop" data-item={item.id} title={item.label}
         style:left={item.x + '%'} style:top={item.y + '%'} style:width={item.width + '%'}
-        class:flat={item.id === O.KEYS || item.id === O.ROD}
-        class:lit={item.id === O.LAMP && game.prop[O.LAMP] === 1}
-        class:oil={item.id === O.BOTTLE && game.prop[O.BOTTLE] === 2}>
+        class:flat={item.id === O.KEYS || item.id === O.ROD || item.id === O.ROD2}
+        class:lit={item.id === O.LAMP && game.prop[O.LAMP] === 1}>
         {#if item.caged}
           <img class="bird" alt="Bird inside the cage" src={base + 'items/8.webp'} />
         {/if}
@@ -51,7 +50,6 @@
   .flat { transform:translate(-50%,-100%) scaleY(.68); transform-origin:bottom }
   .cave .cutout { filter:brightness(.74) sepia(.18) drop-shadow(2px 3px 1px #120903bb) }
   .cave .flat .cutout { filter:contrast(1.35) brightness(1.25) drop-shadow(0 2px 1px #140b03) }
-  .oil .cutout { filter:sepia(1) brightness(.65) saturate(2) }
   .bird { position:absolute; width:42%; left:28%; bottom:19% }
   .lit::after {
     content:""; position:absolute; inset:20% -44% 3%;
