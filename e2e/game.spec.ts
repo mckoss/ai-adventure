@@ -112,6 +112,9 @@ test('installed service worker supports offline reload and continued play', asyn
   for (let room = 1; room <= 140; room++) {
     expect(assets).toContain('/ai-adventure/rooms/' + room + '.webp');
   }
+  for (const view of ['8-open', '9-open', '17-span', '27-span', '94-open', '117-broken', '122-broken']) {
+    expect(assets).toContain('/ai-adventure/rooms/' + view + '.webp');
+  }
   expect(assets.filter(url => url.includes('/items/'))).toHaveLength(41);
   await context.setOffline(false);
 });
@@ -183,6 +186,7 @@ test('room art follows travel, restore, light and deeper cave rooms', async ({ p
     await image.evaluate((img: HTMLImageElement) => img.decode());
   }
   await room(1);
+  await expect(page.locator('.scene .room-title')).toHaveText('End of Road');
   await command(page, 'east');
   await room(3);
   await command(page, 'take lamp');
@@ -199,6 +203,7 @@ test('room art follows travel, restore, light and deeper cave rooms', async ({ p
   await room(12);
   await command(page, 'west');
   await room(13);
+  await expect(page.locator('.scene .room-title')).toHaveText('Bird Chamber');
   await expect(page.locator('.scene [data-item="8"]')).toBeVisible();
   await page.getByRole('button', {name: 'Restore', exact: true}).click();
   await room(3);

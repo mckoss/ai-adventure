@@ -6,6 +6,9 @@ const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 );
 export default defineConfig({
+  server: {
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/API-TOKEN'] },
+  },
   base: "/ai-adventure/",
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createGame, OBJECT as O, step } from '../src/engine';
 import { gameData } from '../src/data';
-import { itemAsset, roomItems } from '../src/room-items';
+import { roomTitles } from '../src/room-titles';
+import { itemAsset, roomAsset, roomItems } from '../src/room-items';
 
 it('places every inventory object on the cave floor when dropped', () => {
   const game = createGame();
@@ -39,4 +40,52 @@ it('distinguishes inventory states and preserves both steps of a silent climb', 
   const climb = step(game, 'climb');
   expect(climb.output).not.toContain('>$<');
   expect(climb.illustrations[0]).toEqual([{ room: 31 }, { room: 90 }]);
+});
+
+it.each([
+  [O.GRATE, 8, 'open'], [O.GRATE, 9, 'open'],
+  [O.FISSURE, 17, 'span'], [O.FISSURE, 27, 'span'],
+  [O.DOOR, 94, 'open'],
+  [O.CHASM, 117, 'broken'], [O.CHASM, 122, 'broken'],
+] as const)('reflects object %i at location %i', (id, room, variant) => {
+  const state = createGame();
+  state.location = room;
+  expect(roomAsset(state)).toBe(String(room));
+  state.prop[id] = 1;
+  expect(roomAsset(state)).toBe(room + '-' + variant);
+});
+
+it.each([[57, O.BIRD], [129, O.BEAR], [129, O.CHAIN]])('tracks distant objects in room %i', (room, id) => {
+  const state = createGame();
+  state.location = room;
+  const before = structuredClone(state);
+  expect(roomItems(state).some(item => item.id === id)).toBe(true);
+  expect(state).toEqual(before);
+  state.place[id] = -1;
+  expect(roomItems(state).some(item => item.id === id)).toBe(false);
+  state.place[id] = room;
+  expect(roomItems(state).filter(item => item.id === id)).toHaveLength(1);
+});
+
+it('keeps the growing plant aligned with the west pit from both rims', () => {
+  const state = createGame();
+  for (const location of [23, 67]) {
+    state.location = location;
+    const plant = () => roomItems(state).find(item => item.id === O.PLANT2);
+    state.prop[O.PLANT2] = 0;
+    expect(plant()).toBeUndefined();
+    state.prop[O.PLANT2] = 1;
+    const small = plant()!;
+    state.prop[O.PLANT2] = 2;
+    expect(plant()?.x).toBe(small.x);
+    expect(plant()?.width).toBeGreaterThan(small.width);
+  }
+});
+
+it('names every location uniquely including automatic moves and maze rooms', () => {
+  expect(Object.keys(roomTitles)).toEqual(Object.keys(gameData.long));
+  const titles = Object.values(roomTitles).map(name => name.trim().toLowerCase());
+  expect(titles).not.toContain('');
+  expect(new Set(titles).size).toBe(titles.length);
+  expect(roomTitles[15]).toBe('Hall of Mists');
 });

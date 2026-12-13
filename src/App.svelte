@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomTitles } from './room-titles';
   import RoomScene from "./RoomScene.svelte";
   import { onMount, tick } from 'svelte';
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
@@ -237,7 +238,14 @@
           <div class="entry" class:inventory={entry.art?.[0]?.startsWith('items/')} class:command-entry={entry.kind === 'command'} class:notice-entry={entry.kind === 'notice'}>
             {#if entry.kind === 'command'}<span class="prompt-mark" aria-hidden="true">›</span><span class="sr-only">Your command: </span>{/if}
             {#each entry.art ?? [] as path}
-              <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
+              {#if path.startsWith('rooms/')}
+                <div class="travel-image">
+                  <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
+                  <span>{roomTitles[Number(path.slice(6))]}</span>
+                </div>
+              {:else}
+                <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
+              {/if}
             {/each}
             <p>{entry.text}</p>
           </div>

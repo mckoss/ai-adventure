@@ -228,8 +228,39 @@ proof that every possible command sequence is identical to the original.
 All 140 locations have original Honeylight scenes generated with Gemini Nano
 Banana 3. The PWA precaches the backgrounds in `public/rooms/<id>.webp` and
 transparent cutouts in `public/items/`. The scene follows the current location
-and light level on movement, lamp changes and restore. Fixed scenery such as
-the grate is static. The transcript reports its lock state.
+and light level on movement, lamp changes and restore. Seven alternate backgrounds
+show both sides of the open grate, the crystal span and the broken wooden
+bridge, plus the opened iron door. Each uses the same object property as
+the engine. The regular and enlarged views share this selection.
+
+The 65 historic short descriptions omit locations and sometimes repeat.
+`src/room-titles.ts` supplies a unique display title for every location,
+retaining historic names where possible. These labels do not change
+`advent.dat`, parser vocabulary or game logic. Maze numbers deliberately
+distinguish otherwise identical views.
+
+### Continuity across rooms
+
+The Honeylight palette follows the player throughout the cave. Each region
+has its own light, material and scale. Use a neighboring view as a reference
+when generating a new scene and check it against the reverse approach.
+
+- The orange column links the Bird Chamber to the maze overlook. The pit in
+  14 opens into the dome of 15 and 22. A separate grand stair joins 15 and 19.
+  Ivory ribs and mist continue across the fissure to 41.
+- The cut rims and elevated opening in 23 and 67 locate the west pit in 25.
+  Plant growth changes the overlay at each of these viewpoints.
+- Contrast the repeated masonry of the alike maze with distinct mineral
+  textures and passage shapes in the different maze.
+- The paired windows in 35 and 110 look across the mirror canyon. Cold
+  mist ties the reservoir to the chasm. Dark stone and reflected fire
+  build toward the volcano, with a cooler path to the bear.
+- The bronze disk identifies the same dragon court from both approaches.
+  The mirror and floor pattern connect the two ends of the repository.
+
+Explicit sightlines show the bird below the orange column and the bear
+and chain beyond the doorway. Distant objects follow placement without
+becoming reachable or affecting treasure discovery.
 
 `RoomScene.svelte` uses the same layers at normal size and in the zoom view.
 `room-items.ts` derives visible props from `place`, `fixed` and `prop`. Positions
