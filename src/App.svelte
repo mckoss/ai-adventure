@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RoomScene from "./RoomScene.svelte";
   import { onMount, tick } from 'svelte';
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
 
@@ -24,7 +25,6 @@
     11: 'Driftwood and debris beneath a steep underground canyon',
   };
   $: scene = !dark(game) && scenes[game.location];
-  $: sceneUrl = import.meta.env.BASE_URL + 'rooms/' + game.location + '.webp';
   let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
   let command = '';
   let history: string[] = [];
@@ -219,9 +219,7 @@
       <div class="room-view" class:illustrated={!!scene}>
         {#if scene}
           {#key game.location}
-            <a class="scene" href={sceneUrl} target="_blank" rel="noopener" title="Open full-size illustration">
-              <img src={sceneUrl} alt={scene} width="1344" height="756" />
-            </a>
+            <RoomScene {game} {scene} />
           {/key}
         {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable expedition log must be keyboard accessible.) -->

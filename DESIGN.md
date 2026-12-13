@@ -230,3 +230,12 @@ The UI selects a scene by current location and the engine's light check,
 including on restore and lamp changes. Rooms without artwork keep the full
 text view. Images describe fixed scenery. The transcript tracks moving items
 and puzzle changes. The save format is unchanged.
+
+`RoomScene.svelte` draws transparent WebP cutouts over each background in
+both normal and enlarged views. `room-items.ts` maps object IDs to widths
+and ground contact points expressed as percentages of the image. Native props
+have reserved positions. Other drops use available ground positions in that
+room. A crowded room uses smaller placements, and dropped items may shift
+as the contents change. The grate is part of the illustration on both sides.
+The text reports its lock state. The game state supplies placement, cage,
+lamp, bottle and vase properties directly, so saves need no visual metadata.

@@ -9,13 +9,9 @@
   grid-template-columns: 52% minmax(0, 1fr);
   align-items: center;
 }
-.scene { display: block; margin: 20px 0 20px 20px; cursor: zoom-in; }
-.scene img { display: block; width: 100%; height: auto; border-radius: 5px; }
 .illustrated .transcript { height: clamp(320px, 49dvh, 540px); padding: 22px; }
 .illustrated .entry p { white-space: normal; }
 @media (max-width: 760px) {
   .room-view.illustrated { grid-template-columns: 100%; }
-  .scene { margin: 0; }
-  .scene img { max-height: 28dvh; object-fit: contain; border-radius: 0; }
   .illustrated .transcript { height: 32dvh; min-height: 145px; padding: 16px; }
 }
