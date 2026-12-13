@@ -249,3 +249,29 @@ test('cave props disappear when collected and the dropped lit lamp illuminates t
   await command(page, 'take cage');
   await expect(scene.locator('.prop')).toHaveCount(0);
 });
+
+test('maze titles follow debug mode in both image sizes', async ({ page }) => {
+  await page.goto('./');
+  await command(page, 'no');
+  await page.evaluate(() => {
+    const key = 'ai-adventure-session-v1';
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.state.location = 42;
+    save.state.place[2] = -1;
+    save.state.prop[2] = 1;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  const title = page.locator('.scene .room-title');
+  await expect(title).toHaveText('Twisty Passages');
+  await page.locator('.scene').click();
+  await expect(page.getByRole('dialog').locator('.room-title')).toHaveText('Twisty Passages');
+  await page.keyboard.press('Escape');
+  const debug = page.getByRole('checkbox', { name: 'Debug mode' });
+  await debug.check();
+  await expect(title).toHaveText('Twisty Maze I');
+  await expect(page.locator('.statusbar')).toContainText('Location 42');
+  await debug.uncheck();
+  await expect(title).toHaveText('Twisty Passages');
+  await expect(page.locator('.statusbar')).not.toContainText('Location');
+});

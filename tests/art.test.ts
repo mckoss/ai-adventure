@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createGame, OBJECT as O, step } from '../src/engine';
 import { gameData } from '../src/data';
-import { roomTitles } from '../src/room-titles';
+import { roomTitle, roomTitles } from '../src/room-titles';
 import { itemAsset, roomAsset, roomItems } from '../src/room-items';
 
 it('places every inventory object on the cave floor when dropped', () => {
@@ -88,4 +88,14 @@ it('names every location uniquely including automatic moves and maze rooms', () 
   expect(titles).not.toContain('');
   expect(new Set(titles).size).toBe(titles.length);
   expect(roomTitles[15]).toBe('Hall of Mists');
+});
+
+it('hides identifying names throughout both mazes outside debug mode', () => {
+  const passages = [42, 43, 44, 45, 49, 50, 51, 52, 53, 55, 57, 80, 83, 84, 87,
+    107, 112, 131, 132, 133, 134, 135, 136, 137, 138, 139];
+  const ends = [46, 47, 48, 54, 56, 58, 81, 82, 85, 86, 114, 140];
+  for (const id of passages) expect(roomTitle(id)).toBe('Twisty Passages');
+  for (const id of ends) expect(roomTitle(id)).toBe('Dead End');
+  for (const id of [...passages, ...ends]) expect(roomTitle(id, true)).toBe(roomTitles[id]);
+  expect(roomTitle(15)).toBe('Hall of Mists');
 });

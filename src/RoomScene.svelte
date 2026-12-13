@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { roomTitles } from './room-titles';
+  import { roomTitle } from './room-titles';
   import { OBJECT as O, type GameState } from './engine';
   import { roomAsset, roomItems } from './room-items';
 
   export let game: GameState;
   export let scene: string;
+  export let debugMode = false;
   export let showItems = true;
   let zoom: HTMLDialogElement;
   const base = import.meta.env.BASE_URL;
@@ -14,7 +15,7 @@
 {#snippet illustration()}
   <span class="composition" class:cave={game.location >= 9}>
     <img class="landscape" src={base + 'rooms/' + roomAsset(game) + '.webp'} alt={scene} width="1344" height="756" />
-    <span class="room-title">{roomTitles[game.location]}</span>
+    <span class="room-title">{roomTitle(game.location, debugMode)}</span>
     {#each items as item (item.id)}
       <span class="prop" data-item={item.id} title={item.label}
         style:left={item.x + '%'} style:top={item.y + '%'} style:width={item.width + '%'}

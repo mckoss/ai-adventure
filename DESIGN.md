@@ -236,8 +236,9 @@ the engine. The regular and enlarged views share this selection.
 The 65 historic short descriptions omit locations and sometimes repeat.
 `src/room-titles.ts` supplies a unique display title for every location,
 retaining historic names where possible. These labels do not change
-`advent.dat`, parser vocabulary or game logic. Maze numbers deliberately
-distinguish otherwise identical views.
+`advent.dat`, parser vocabulary or game logic. Normal play labels maze views
+“Twisty Passages” or “Dead End”. Debug mode and the developer review
+show their unique names and location numbers.
 
 ### Continuity across rooms
 
