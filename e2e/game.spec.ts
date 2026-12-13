@@ -16,7 +16,10 @@ async function begin(page: Page) {
 test('play the opening, use inventory, and recall previous commands', async ({ page }) => {
   await begin(page);
   await expect(log(page)).toContainText('ROAD');
-  await command(page, 'east');
+  await commandInput(page).fill('east');
+  await commandInput(page).press('Enter');
+  await expect(commandInput(page)).toHaveValue('');
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
   await expect(log(page)).toContainText('BUILDING');
   await command(page, 'take lamp');
   await command(page, 'inventory');
