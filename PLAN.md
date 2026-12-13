@@ -196,6 +196,13 @@ pure function. Makes save/undo trivial, enables deterministic replay tests
 - CI: `npm ci && npm run check && npm test && npm run build` in the `check`
   job.
 
+## Future backlog: AI extension mode (not yet designed)
+
+Add an optional AI mode that can extend the game's vocabulary and morph the
+world itself, including inventory items and the map. The behavior, scope,
+and architecture of this mode remain to be designed. This is a future goal,
+not part of the initial faithful recreation of the classic game.
+
 ## Suggested next steps
 
 1. `npm create svelte@latest` (or `npx sv create`) in the repo root, static
