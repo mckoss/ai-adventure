@@ -8,6 +8,18 @@ with room illustrations to be added later. Compiled 2026-12-12.
 A browser-playable, installable (PWA) parser adventure in the style of the
 1970s mainframe cave games, with text input and an image slot per room.
 
+## Implementation status (v0.1.0)
+
+The classic game now has a TypeScript engine, generated JSON from the original
+1977 database, and a Svelte PWA with offline play, command history, automatic
+resume, checkpoints, portable saves, and a room-ID debug toggle. Tests cover
+the original data, puzzle/actor rules, a complete 350-point puzzle replay,
+and browser/offline behavior. See `DESIGN.md` for structures and test scope.
+
+Room illustrations and the future AI extension mode remain backlog work.
+The sections below retain the original research and suggested architecture;
+the earlier repository snapshot is historical, not the current build setup.
+
 ## Repo status (as of this commit)
 
 - Repo: https://github.com/mckoss/ai-adventure (public, default branch `main`).

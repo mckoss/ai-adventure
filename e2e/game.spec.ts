@@ -1,0 +1,156 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const commandInput = (page: Page) => page.getByRole('textbox', { name: 'Your command', exact: true });
+const log = (page: Page) => page.getByRole('log', { name: 'Adventure transcript' });
+async function command(page: Page, text: string) {
+  await commandInput(page).fill(text);
+  await page.getByRole('button', { name: 'Submit command' }).click();
+  await expect(commandInput(page)).toHaveValue('');
+}
+async function begin(page: Page) {
+  await page.goto('./');
+  await command(page, 'no');
+  await page.getByRole('checkbox', { name: 'Debug mode' }).check();
+}
+
+test('play the opening, use inventory, and recall previous commands', async ({ page }) => {
+  await begin(page);
+  await expect(log(page)).toContainText('ROAD');
+  await command(page, 'east');
+  await expect(log(page)).toContainText('BUILDING');
+  await command(page, 'take lamp');
+  await command(page, 'inventory');
+  await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+  await commandInput(page).press('ArrowUp');
+  await expect(commandInput(page)).toHaveValue('inventory');
+  await commandInput(page).press('ArrowUp');
+  await expect(commandInput(page)).toHaveValue('take lamp');
+  await commandInput(page).press('ArrowDown');
+  await expect(commandInput(page)).toHaveValue('inventory');
+  await commandInput(page).press('ArrowDown');
+  await expect(commandInput(page)).toHaveValue('');
+});
+
+test('automatically resumes a game after reload and restores a separate checkpoint', async ({ page }) => {
+  await begin(page);
+  await command(page, 'east');
+  await command(page, 'take lamp');
+  await page.getByRole('button', { name: 'Save checkpoint', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Checkpoint saved');
+  await command(page, 'west');
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('resumed');
+  await expect(page.locator('.statusbar')).toContainText('Location 1');
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Checkpoint restored');
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await command(page, 'inventory');
+  await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+});
+
+test('rejects an invalid import without changing the current expedition', async ({ page }) => {
+  await begin(page);
+  await command(page, 'east');
+  const before = await page.locator('.statusbar').textContent();
+  await page.getByLabel('Import saved game', { exact: true }).setInputFiles({
+    name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"ai-adventure","version":1,"state":{"location":999},"entries":[]}'),
+  });
+  await expect(page.getByRole('status')).toContainText('not a valid Adventure save');
+  await expect(page.locator('.statusbar')).toHaveText(before!);
+  await command(page, 'look');
+  await expect(log(page)).toContainText('BUILDING');
+});
+
+test('exports and imports a portable save', async ({ page }) => {
+  await begin(page);
+  await command(page, 'east');
+  await command(page, 'take lamp');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export save', exact: true }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  await page.getByRole('button', { name: 'New adventure', exact: true }).click();
+  await page.getByRole('button', { name: 'Begin new adventure', exact: true }).click();
+  await expect(page.locator('.statusbar')).toContainText('Location 1');
+  await page.getByLabel('Import saved game', { exact: true }).setInputFiles(path!);
+  await expect(page.getByRole('status')).toContainText('Save imported');
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await command(page, 'inventory');
+  await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+});
+
+test('installed service worker supports offline reload and continued play', async ({ page, context }) => {
+  await begin(page);
+  await command(page, 'east');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Offline exploration', { exact: true })).toBeVisible();
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await command(page, 'take lamp');
+  await command(page, 'inventory');
+  await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+  await context.setOffline(false);
+});
+
+test('mobile layout keeps the command form within the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await begin(page);
+  await expect(commandInput(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit command' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Field guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Your words are your tools.' })).toBeVisible();
+  await command(page, 'east');
+  await expect(log(page)).toContainText('BUILDING');
+});
+
+
+test('debug mode reveals room IDs and persists across navigation and reload', async ({ page }) => {
+  await page.goto('./');
+  await command(page, 'no');
+  await expect(page.locator('.statusbar')).not.toContainText('Location');
+  const debug = page.getByRole('checkbox', { name: 'Debug mode' });
+  await debug.check();
+  await expect(page.locator('.statusbar')).toContainText('Location 1');
+  await command(page, 'east');
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await page.reload();
+  await expect(debug).toBeChecked();
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await debug.uncheck();
+  await expect(page.locator('.statusbar')).not.toContainText('Location');
+});
+
+
+test('finished-game status includes the final completion bonus', async ({ page }) => {
+  // A synthetic winning save isolates the UI score rendering; the complete
+  // command-by-command 350-point expedition is tested in walkthrough.test.ts.
+  await page.goto('./');
+  await command(page, 'no');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!));
+  const state = save.state;
+  delete state.pending;
+  for (let id = 50; id <= 64; id++) {
+    state.place[id] = 3;
+    state.prop[id] = 0;
+  }
+  state.place[16] = 108;
+  state.location = 115;
+  state.dwarfStage = 2;
+  state.closing = true;
+  state.closed = true;
+  state.ended = true;
+  state.bonus = 133;
+  state.tally = 0;
+  await page.getByLabel('Import saved game', { exact: true }).setInputFiles({
+    name: 'finished-adventure.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'ai-adventure', version: 1, state, entries: [] })),
+  });
+  await expect(page.getByRole('status')).toContainText('Save imported');
+  await expect(page.locator('.statusbar')).toContainText('Score 350 / 350');
+  await expect(commandInput(page)).toBeDisabled();
+});
