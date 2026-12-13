@@ -1,3 +1,5 @@
+import { gameData } from './data';
+
 // Display names keyed by original location number. The historical short
 // descriptions are incomplete and sometimes repeat across distinct rooms.
 export const roomTitles: Record<number, string> = {
@@ -142,3 +144,13 @@ export const roomTitles: Record<number, string> = {
   139: "Terraced Pools",
   140: "Vending Machine",
 };
+
+/** Keep indistinguishable passages anonymous even when the lamp is on. */
+export function roomTitle(id: number, debug = false) {
+  const description = gameData.long[id];
+  if (!debug) {
+    if (/^DEAD END/i.test(description)) return 'Dead End';
+    if (/\bMAZE\b/i.test(description)) return 'Twisty Passages';
+  }
+  return roomTitles[id];
+}

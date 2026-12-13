@@ -85,7 +85,7 @@
   </header>
   <div class="overview">
     <div class="stage">
-      <RoomScene {game} scene={description} showItems={objects} />
+      <RoomScene debugMode={true} {game} scene={description} showItems={objects} />
     </div>
     <aside bind:this={descriptionPane}>
       <small>Honeylight &nbsp; / &nbsp; Room {String(room).padStart(3,'0')}</small>

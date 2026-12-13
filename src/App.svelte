@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { roomTitles } from './room-titles';
+  import { roomTitle } from './room-titles';
   import RoomScene from "./RoomScene.svelte";
   import { onMount, tick } from 'svelte';
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
@@ -228,7 +228,7 @@
       <div class="room-view" class:illustrated={!!scene}>
         {#if scene}
           {#key game.location}
-            <RoomScene {game} {scene} />
+            <RoomScene {game} {scene} {debugMode} />
           {/key}
         {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable expedition log must be keyboard accessible.) -->
@@ -241,7 +241,7 @@
               {#if path.startsWith('rooms/')}
                 <div class="travel-image">
                   <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
-                  <span>{roomTitles[Number(path.slice(6))]}</span>
+                  <span>{roomTitle(Number(path.slice(6)), debugMode)}</span>
                 </div>
               {:else}
                 <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
