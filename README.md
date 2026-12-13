@@ -93,3 +93,13 @@ and morph inventory items and the map; that mode is still to be designed.
 The historical sources remain intact. Their archives contain no explicit reuse
 license; this project does not assert public-domain status or assign them a
 new license. See the provenance notes and licensing research in the plan.
+
+## Local art review
+
+Run `npm run dev` and open `review.html#15` beside the game under
+`/ai-adventure/` on the local Vite server. Left and right arrow keys,
+Previous and Next, the number field and the thumbnails select rooms.
+Travel buttons follow possible destinations regardless of puzzle conditions.
+Toggle objects or choose a scene state to inspect alternate views. Click the
+large image to zoom. The review uses a temporary game state and never loads
+or writes player saves. Only the game entry is included in the Pages build.

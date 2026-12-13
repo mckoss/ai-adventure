@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adventure art review</title>
+</head>
+<body>
+  <div id="review"></div>
+  <script type="module">
+    import { mount } from 'svelte';
+    import Review from './src/Review.svelte';
+    mount(Review, { target: document.getElementById('review') });
+  </script>
+</body>
+</html>

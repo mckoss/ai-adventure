@@ -15,21 +15,26 @@ const ground: Record<number, Spot[]> = {
   8: [[23,89],[73,91],[34,96],[84,83],[14,80],[28,75],[62,98]],
   9: [[43,94],[29,88],[57,96],[72,92],[36,80],[21,97],[52,82]],
   10: [[34,92],[56,94],[70,86],[18,96],[46,80],[82,95],[25,82]],
-  13: [[43,86],[72,92],[19,94]],
+  13: [[48,85],[72,92],[19,94]],
   19: [[48,88],[18,95],[81,95]],
-  25: [[47,92],[25,95],[77,89]],
-  117: [[54,85],[23,95],[74,96]],
-  122: [[35,86],[15,94],[74,95]],
+  23: [[56,84],[18,91],[81,96]],
+  25: [[50,94],[25,95],[77,89]],
+  57: [[19,91],[44,97],[75,96]],
+  67: [[64,58],[21,96],[78,89],[47,97],[26,62]],
+  95: [[15,91,10],[82,94],[27,96]],
+  117: [[54,85,12],[23,95],[74,96]],
+  122: [[44,86,12],[15,94],[74,95]],
   119: [[52,86,46],[50,88],[17,94],[82,93]],
   120: [[31,89,40],[68,93],[51,97]],
   121: [[46,87,46],[46,90],[14,94],[84,96]],
-  130: [[56,87],[45,92],[21,94],[81,96]],
+  130: [[53,70,17],[46,72,7],[21,94],[81,96]],
   11: [[32,96],[67,94],[16,91],[52,85],[82,91],[27,80],[60,98]],
 };
 // Reserve authored positions even while another object is being carried.
 const home: Record<number, number[]> = {
   3: [O.LAMP, O.KEYS, O.FOOD, O.BOTTLE], 10: [O.CAGE], 11: [O.ROD],
-  13: [O.BIRD], 19: [O.SNAKE], 25: [O.PLANT],
+  13: [O.BIRD], 19: [O.SNAKE], 23: [O.PLANT2], 25: [O.PLANT],
+  67: [O.PLANT2], 95: [O.TRIDENT],
   117: [O.TROLL], 122: [O.TROLL], 130: [O.BEAR, O.CHAIN],
   119: [O.DRAGON, O.RUG], 120: [O.DRAGON, O.RUG], 121: [O.DRAGON, O.RUG],
 };
@@ -51,6 +56,31 @@ export function itemAsset(id: number, prop: number) {
   if (id === O.DRAGON && prop === 2) return 'fallen';
   if (id === O.PLANT2 || (id === O.PLANT && prop > 0)) return 'vine';
   return String(id);
+}
+
+// Select the same physical structure from either approach.
+export function roomAsset({ location, prop }: GameState) {
+  if ((location === 8 || location === 9) && prop[O.GRATE] === 1) return location + '-open';
+  if ((location === 17 || location === 27) && prop[O.FISSURE] === 1) return location + '-span';
+  if (location === 94 && prop[O.DOOR] === 1) return '94-open';
+  if ((location === 117 || location === 122) && prop[O.CHASM] === 1) return location + '-broken';
+  return String(location);
+}
+
+// A distant object has no effect on discovery, scoring or reachability.
+const sightlines: Record<number, { room: number; id: number; x: number; y: number; width: number; label: string }[]> = {
+  57: [{ room: 13, id: O.BIRD, x: 53, y: 82, width: 2.6, label: 'A small bird far below' }],
+  129: [
+    { room: 130, id: O.BEAR, x: 53, y: 68, width: 9, label: 'A bear beyond the doorway' },
+    { room: 130, id: O.CHAIN, x: 49, y: 69, width: 3.3, label: 'A chain beyond the doorway' },
+  ],
+};
+
+function plantWidth(id: number, growth: number, location: number) {
+  if (id === O.PLANT && location === 25) return [4, 4, 8, 8, 15][growth];
+  if (id === O.PLANT2 && (location === 23 || location === 67)) {
+    return growth === 1 ? 3 : location === 23 ? 16 : 9;
+  }
 }
 
 export function roomItems(game: GameState) {
@@ -75,18 +105,21 @@ export function roomItems(game: GameState) {
     extra.push(location === 3 ? [10 + 4 * i, 76 - i, 4] : [10 + 6 * i, 73, 5]);
   }
   let next = 0;
-  return ids.map(id => {
+  const nearby = (sightlines[location] ?? [])
+    .filter(view => place[view.id] === view.room && !(view.id === O.BIRD && prop[O.BIRD] === 1))
+    .map(view => ({ ...view, asset: itemAsset(view.id, prop[view.id]), caged: false }));
+  const local = ids.map(id => {
     const index = reserved.indexOf(id);
     const spot = index >= 0 ? spots[index] : free[next];
     const [x,y,limit] = spot ?? extra[next - free.length];
     if (index < 0) next++;
     const scale = (location >= 9 ? 1.1 : 1) * Math.min(1.1, y / 87);
     const maxWidth = index >= 0 ? 32 : ids.length > 4 ? 9 : 22;
-    const size = id === O.RUG && reserved.includes(O.DRAGON) ? 32
-      : id === O.PLANT && prop[id] > 0 ? (prop[id] === 4 ? 13 : 9) : widths[id];
-    const width = Math.min(size * scale, limit ?? (spot ? maxWidth : 6), 2 * x, 2 * (100 - x));
+    const size = id === O.RUG && reserved.includes(O.DRAGON) ? 32 : widths[id];
+    const width = plantWidth(id, prop[id], location) ?? Math.min(size * scale, limit ?? (spot ? maxWidth : 6), 2 * x, 2 * (100 - x));
     const asset = id === O.RUG ? 'spread' : itemAsset(id, prop[id]);
     return { id, x, y, width, asset, caged: id === O.CAGE && caged,
       label: gameData.objects[id].states[prop[id]] || gameData.objects[id].inventory };
-  }).sort((a,b) => (a.id === O.RUG ? 0 : a.y) - (b.id === O.RUG ? 0 : b.y));
+  });
+  return [...nearby, ...local].sort((a,b) => (a.id === O.RUG ? 0 : a.y) - (b.id === O.RUG ? 0 : b.y));
 }

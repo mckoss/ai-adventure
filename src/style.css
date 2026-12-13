@@ -19,3 +19,9 @@
 .entry .thumbnail { width:min(190px,100%); aspect-ratio:16/9; border-radius:4px }
 .entry.inventory { display:flex; align-items:center; gap:14px; margin-bottom:8px }
 .entry.inventory .thumbnail { width:44px; height:44px; object-fit:contain }
+
+.travel-image { position:relative; width:min(190px,100%) }
+.travel-image span {
+  position:absolute; inset:0 0 auto; padding:6px 8px 14px;
+  font:14px Georgia,serif; color:#fff4dc; background:linear-gradient(#0c0d0bd6,transparent);
+}
