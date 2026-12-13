@@ -93,14 +93,15 @@ test('installed service worker supports offline reload and continued play', asyn
   await page.reload();
   await expect(page.getByText('Offline exploration', { exact: true })).toBeVisible();
   await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await page.locator('.scene [data-item="2"] img').evaluate((img: HTMLImageElement) => img.decode());
   await command(page, 'take lamp');
   await command(page, 'inventory');
   await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
   await command(page, 'xyzzy');
   await expect(page.locator('.scene')).toHaveCount(0);
   await command(page, 'on');
-  await expect(page.locator('.scene img')).toHaveAttribute('src', '/ai-adventure/rooms/11.webp');
-  await page.locator('.scene img').evaluate((img: HTMLImageElement) => img.decode());
+  await expect(page.locator('.scene .landscape')).toHaveAttribute('src', '/ai-adventure/rooms/11.webp');
+  await page.locator('.scene .landscape').evaluate((img: HTMLImageElement) => img.decode());
   await context.setOffline(false);
 });
 
@@ -165,7 +166,7 @@ test('finished-game status includes the final completion bonus', async ({ page }
 
 test('room art follows travel, restore, light and the edge of coverage', async ({ page }) => {
   await begin(page);
-  const image = page.locator('.scene img');
+  const image = page.locator('.scene .landscape');
   async function room(id: number) {
     await expect(image).toHaveAttribute('src', '/ai-adventure/rooms/' + id + '.webp');
     await image.evaluate((img: HTMLImageElement) => img.decode());
@@ -187,4 +188,45 @@ test('room art follows travel, restore, light and the edge of coverage', async (
   await expect(image).toHaveCount(0);
   await page.getByRole('button', {name: 'Restore', exact: true}).click();
   await room(3);
+});
+
+test('room and enlarged art track inventory, drops, consumption and saves', async ({ page }) => {
+  await begin(page);
+  await command(page, 'east');
+  const scene = page.locator('.scene');
+  const keys = scene.locator('[data-item="1"]');
+  await expect(scene.locator('.prop')).toHaveCount(4);
+  await scene.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await page.getByRole('button', { name: 'Save checkpoint' }).click();
+  await command(page, 'take keys');
+  await expect(keys).toHaveCount(0);
+  await command(page, 'eat food');
+  await expect(scene.locator('[data-item="19"]')).toHaveCount(0);
+  await scene.click();
+  await expect(page.getByRole('dialog').locator('.prop')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await command(page, 'west');
+  await expect(scene.locator('.prop')).toHaveCount(0);
+  await command(page, 'drop keys');
+  await expect(keys).toBeVisible();
+  await page.reload();
+  await expect(keys).toBeVisible();
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(scene.locator('.prop')).toHaveCount(4);
+});
+
+test('cave props disappear when collected and the dropped lit lamp illuminates the room', async ({ page }) => {
+  await begin(page);
+  for (const text of ['east', 'take lamp', 'xyzzy', 'on']) await command(page, text);
+  const scene = page.locator('.scene');
+  await expect(scene.locator('[data-item="5"]')).toBeVisible();
+  await command(page, 'take rod');
+  await expect(scene.locator('.prop')).toHaveCount(0);
+  await command(page, 'drop lamp');
+  await expect(scene.locator('.lit')).toBeVisible();
+  await command(page, 'take lamp');
+  await command(page, 'east');
+  await expect(scene.locator('[data-item="4"]')).toBeVisible();
+  await command(page, 'take cage');
+  await expect(scene.locator('.prop')).toHaveCount(0);
 });
