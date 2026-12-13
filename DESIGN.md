@@ -225,17 +225,25 @@ proof that every possible command sequence is identical to the original.
 
 ## Room illustrations
 
-The PWA precaches the Honeylight scenes in `public/rooms/<id>.webp`.
-The UI selects a scene by current location and the engine's light check,
-including on restore and lamp changes. Rooms without artwork keep the full
-text view. Images describe fixed scenery. The transcript tracks moving items
-and puzzle changes. The save format is unchanged.
+All 140 locations have original Honeylight scenes generated with Gemini Nano
+Banana 3. The PWA precaches the backgrounds in `public/rooms/<id>.webp` and
+transparent cutouts in `public/items/`. The scene follows the current location
+and light level on movement, lamp changes and restore. Fixed scenery such as
+the grate is static. The transcript reports its lock state.
 
-`RoomScene.svelte` draws transparent WebP cutouts over each background in
-both normal and enlarged views. `room-items.ts` maps object IDs to widths
-and ground contact points expressed as percentages of the image. Native props
-have reserved positions. Other drops use available ground positions in that
-room. A crowded room uses smaller placements, and dropped items may shift
-as the contents change. The grate is part of the illustration on both sides.
-The text reports its lock state. The game state supplies placement, cage,
-lamp, bottle and vase properties directly, so saves need no visual metadata.
+`RoomScene.svelte` uses the same layers at normal size and in the zoom view.
+`room-items.ts` derives visible props from `place`, `fixed` and `prop`. Positions
+are percentages from the top left to the object's bottom center. Special
+placements reserve space for native objects. Other rooms share a foreground
+layout. Extra drops move to smaller slots when a room fills up.
+
+Cutouts use object IDs, with named alternatives for the lit lamp, empty or
+oil-filled bottle, growing vine, broken vase, fallen dragon and spread rug.
+Water and oil travel inside the bottle. The inventory shows the rolled rug.
+
+`TurnResult.illustrations` maps output line indices to arrays of `{item, prop}`
+or `{room}`. Inventory thumbnails capture each object's state at that turn.
+Forced moves can pass through several locations before the next prompt, so
+their illustrations accompany the travel text. A silent move shares the next
+line. Saved transcript entries may include an optional `art` array of local
+asset names. Earlier version 1 saves still load without thumbnails.

@@ -24,6 +24,7 @@ test('play the opening, use inventory, and recall previous commands', async ({ p
   await command(page, 'take lamp');
   await command(page, 'inventory');
   await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
+  await expect(log(page).locator('.inventory img')).toHaveAttribute('src', '/ai-adventure/items/2.webp');
   await commandInput(page).press('ArrowUp');
   await expect(commandInput(page)).toHaveValue('inventory');
   await commandInput(page).press('ArrowUp');
@@ -102,6 +103,16 @@ test('installed service worker supports offline reload and continued play', asyn
   await command(page, 'on');
   await expect(page.locator('.scene .landscape')).toHaveAttribute('src', '/ai-adventure/rooms/11.webp');
   await page.locator('.scene .landscape').evaluate((img: HTMLImageElement) => img.decode());
+  const assets = await page.evaluate(async () => {
+    const urls = (await Promise.all((await caches.keys()).map(async key =>
+      (await (await caches.open(key)).keys()).map(req => new URL(req.url).pathname)
+    ))).flat();
+    return urls.filter(url => url.endsWith('.webp'));
+  });
+  for (let room = 1; room <= 140; room++) {
+    expect(assets).toContain('/ai-adventure/rooms/' + room + '.webp');
+  }
+  expect(assets.filter(url => url.includes('/items/'))).toHaveLength(41);
   await context.setOffline(false);
 });
 
@@ -164,7 +175,7 @@ test('finished-game status includes the final completion bonus', async ({ page }
   await expect(commandInput(page)).toBeDisabled();
 });
 
-test('room art follows travel, restore, light and the edge of coverage', async ({ page }) => {
+test('room art follows travel, restore, light and deeper cave rooms', async ({ page }) => {
   await begin(page);
   const image = page.locator('.scene .landscape');
   async function room(id: number) {
@@ -185,7 +196,10 @@ test('room art follows travel, restore, light and the edge of coverage', async (
   await command(page, 'west');
   await room(11);
   await command(page, 'west');
-  await expect(image).toHaveCount(0);
+  await room(12);
+  await command(page, 'west');
+  await room(13);
+  await expect(page.locator('.scene [data-item="8"]')).toBeVisible();
   await page.getByRole('button', {name: 'Restore', exact: true}).click();
   await room(3);
 });

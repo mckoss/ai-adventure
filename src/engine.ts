@@ -100,7 +100,9 @@ export interface GameState {
   pendingVerb?: number;
   pendingObject?: number;
 }
+export type Illustration = { room: number } | { item: number; prop: number };
 export interface TurnResult {
+  illustrations: Record<number, Illustration[]>;
   state: GameState;
   output: string[];
 }
@@ -376,6 +378,10 @@ const vocab = (word: string, type?: number) => {
 
 class Turn {
   output: string[] = [];
+  illustrations: Record<number, Illustration[]> = {};
+  illustrate(art: Illustration) {
+    (this.illustrations[this.output.length] ??= []).push(art);
+  }
   constructor(public s: GameState) {}
   say(id: number) {
     const m = message(id);
@@ -834,13 +840,16 @@ class Turn {
           target = s.location;
           break;
         }
+    const visible = !dark(s);
     s.location = target;
     if (!target) {
       this.death();
       return;
     }
     if (forced(target)) {
-      this.output.push(data.long[target] || "");
+      if (visible) this.illustrate({ room: target });
+      // Room 31 has a silent transition. Attach its picture to the next line.
+      if (data.long[target] && data.long[target] !== ">$<") this.output.push(data.long[target]);
       // Forced moves enter the same travel loop as player motions in the
       // original. Preserve both previous locations, especially for death drops.
       s.oldLocation2 = s.oldLocation;
@@ -1082,9 +1091,15 @@ class Turn {
           const ids = held(s).filter((id) => id !== O.BEAR);
           if (ids.length) {
             this.say(99);
-            for (const obj of ids) this.obj(obj, -1);
+            for (const item of ids) {
+              this.illustrate({ item, prop: s.prop[item] });
+              this.obj(item, -1);
+            }
           } else if (!carrying(s, O.BEAR)) this.say(98);
-          if (carrying(s, O.BEAR)) this.say(141);
+          if (carrying(s, O.BEAR)) {
+            this.illustrate({ item: O.BEAR, prop: s.prop[O.BEAR] });
+            this.say(141);
+          }
           return;
         }
         case 22:
@@ -1893,5 +1908,5 @@ export function step(state: GameState, input: string): TurnResult {
   const s = structuredClone(state),
     turn = new Turn(s);
   turn.command(input.trim());
-  return { state: s, output: turn.output.filter(Boolean) };
+  return { state: s, output: turn.output.filter(Boolean), illustrations: turn.illustrations };
 }

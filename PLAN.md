@@ -1,7 +1,7 @@
 # AI Adventure — Plan and Research Notes
 
 Starting point for building a classic-style text adventure as a Svelte PWA,
-with room illustrations to be added later. Compiled 2026-12-12.
+with Honeylight room illustrations. Compiled 2026-12-12.
 
 ## Goal
 
@@ -16,8 +16,8 @@ resume, checkpoints, portable saves, and a room-ID debug toggle. Tests cover
 the original data, puzzle/actor rules, a complete 350-point puzzle replay,
 and browser/offline behavior. See `DESIGN.md` for structures and test scope.
 
-Honeylight illustrations cover rooms 1–11. The remaining rooms and the
-future AI extension mode remain backlog work.
+Honeylight illustrations cover all 140 locations and the inventory.
+The future AI extension mode remains backlog work.
 The sections below retain the original research and suggested architecture;
 the earlier repository snapshot is historical, not the current build setup.
 

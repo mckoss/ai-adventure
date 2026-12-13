@@ -3,11 +3,14 @@
   import { onMount, tick } from 'svelte';
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
 
+  import { gameData } from './data';
+  import { itemAsset } from './room-items';
+
   const version = __APP_VERSION__;
   const saveKey = 'ai-adventure-save-v1';
   const sessionKey = 'ai-adventure-session-v1';
   const debugKey = 'ai-adventure-debug';
-  type Entry = { kind: 'story' | 'command' | 'notice'; text: string };
+  type Entry = { kind: 'story' | 'command' | 'notice'; text: string; art?: string[] };
   type Save = { format: 'ai-adventure'; version: 1; state: GameState; entries: Entry[] };
   const newGame = () => createGame(crypto.getRandomValues(new Uint32Array(1))[0]);
   let game = newGame();
@@ -24,7 +27,7 @@
     10: 'A low crawl over cobbles with dim light in the distance',
     11: 'Driftwood and debris beneath a steep underground canyon',
   };
-  $: scene = !dark(game) && scenes[game.location];
+  $: scene = !dark(game) && (scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' '));
   let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
   let command = '';
   let history: string[] = [];
@@ -59,7 +62,9 @@
     if (!isGameState(value.state)) throw new Error('Invalid game state.');
     const restored = value.state;
     const restoredEntries: Entry[] = value.entries.slice(-500).filter(entry =>
-      entry && ['story', 'command', 'notice'].includes(entry.kind) && typeof entry.text === 'string'
+      entry && ['story', 'command', 'notice'].includes(entry.kind) && typeof entry.text === 'string' &&
+      (entry.art === undefined || (Array.isArray(entry.art) && entry.art.length <= 3 &&
+        entry.art.every(path => typeof path === 'string' && /^(rooms\/[0-9]{1,3}|items\/([0-9]{1,2}|lit|empty|oil|shards|vine|fallen))$/.test(path))))
     );
     game = restored;
     entries = restoredEntries.length ? restoredEntries : describe(game).map(text => ({ kind: 'story', text }));
@@ -83,7 +88,10 @@
     notice = '';
     const result = step(game, text);
     game = result.state;
-    entries = [...entries, { kind: 'command', text }, ...result.output.map(text => ({ kind: 'story' as const, text }))];
+    entries = [...entries, { kind: 'command', text }, ...result.output.map((text, i) => ({
+      kind: 'story' as const, text,
+      art: result.illustrations[i]?.map(a => 'room' in a ? 'rooms/' + a.room : 'items/' + itemAsset(a.item, a.prop))
+    }))];
     persist();
     scrollToEnd();
     input?.focus();
@@ -226,8 +234,11 @@
       <div bind:this={transcript} class="transcript" role="log" aria-label="Adventure transcript" aria-live="polite" aria-relevant="additions" tabindex="0">
         <div class="opening-label" aria-hidden="true">EXPEDITION LOG <span>350-point edition</span></div>
         {#each entries as entry}
-          <div class="entry" class:command-entry={entry.kind === 'command'} class:notice-entry={entry.kind === 'notice'}>
+          <div class="entry" class:inventory={entry.art?.[0]?.startsWith('items/')} class:command-entry={entry.kind === 'command'} class:notice-entry={entry.kind === 'notice'}>
             {#if entry.kind === 'command'}<span class="prompt-mark" aria-hidden="true">›</span><span class="sr-only">Your command: </span>{/if}
+            {#each entry.art ?? [] as path}
+              <img class="thumbnail" alt="" src={import.meta.env.BASE_URL + path + '.webp'} />
+            {/each}
             <p>{entry.text}</p>
           </div>
         {/each}
