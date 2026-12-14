@@ -248,17 +248,14 @@
   <header class="masthead">
     <div class="brand">
       <img class="brand-mark" src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" />
-      <div><span class="eyebrow">A journey beneath the surface</span><h1>Classic Adventure <span class="title-detail">(Colossal Cave - 1977)</span> <span class="version">v{version}</span></h1></div>
+      <div><span class="eyebrow">A journey beneath the surface</span><h1><a class="game-title" href={import.meta.env.BASE_URL + 'history.html'}><span class="desktop-title">Classic Adventure (Colossal Cave - 1977)</span><span class="mobile-title">Colossal Cave Adventure (1977)</span></a> <span class="version">v{version}</span></h1></div>
     </div>
     <div class="edition"><span class="status-dot" class:offline={!online}></span><a href={import.meta.env.BASE_URL + 'history.html'} title="History of Colossal Cave Adventure">{online ? 'Classic 1977' : 'Offline exploration'}</a></div>
   </header>
 
   <main>
     <section class="adventure" aria-label="Colossal Cave Adventure">
-      <div class="terminal-header">
-        <div class="terminal-title"><span class="tiny-diamond" aria-hidden="true">◆</span> COLOSSAL CAVE <span class="terminal-subtitle">/ Crowther &amp; Woods</span></div>
-        <button class="text-button" onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide <span aria-hidden="true">?</span></button>
-      </div>
+
 
       {#if showHelp}
         <aside class="guide" aria-label="How to play">
@@ -342,6 +339,7 @@
     </section>
 
     <nav class="tools" aria-label="Game controls">
+      <button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button>
       <div class="tool-group"><button onclick={save}>Save checkpoint</button><button onclick={restore} disabled={!hasSave}>Restore</button></div>
       <div class="tool-group"><button onclick={exportSave}>Export save</button><button onclick={() => fileInput.click()}>Import save</button><input class="sr-only" type="file" accept=".json,application/json" bind:this={fileInput} onchange={importSave} aria-label="Import saved game" tabindex="-1" /></div>
       <label class="debug-toggle"><input type="checkbox" bind:checked={debugMode} onchange={toggleDebug} /> Debug mode</label>
