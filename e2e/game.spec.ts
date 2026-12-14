@@ -99,7 +99,8 @@ test('installed service worker supports offline reload and continued play', asyn
   await command(page, 'inventory');
   await expect(log(page).locator('.entry').last()).toContainText('BRASS LANTERN');
   await command(page, 'xyzzy');
-  await expect(page.locator('.scene')).toHaveCount(0);
+  await expect(page.locator('.scene')).toBeVisible();
+  await expect(page.locator('.scene .composition')).toHaveCSS('filter', 'brightness(0.05)');
   await command(page, 'on');
   await expect(page.locator('.scene .landscape')).toHaveAttribute('src', '/ai-adventure/rooms/11.webp');
   await page.locator('.scene .landscape').evaluate((img: HTMLImageElement) => img.decode());
@@ -192,7 +193,8 @@ test('room art follows travel, restore, light and deeper cave rooms', async ({ p
   await command(page, 'take lamp');
   await page.getByRole('button', { name: 'Save checkpoint' }).click();
   await command(page, 'xyzzy');
-  await expect(image).toHaveCount(0);
+  await room(11);
+  await expect(page.locator('.scene .composition')).toHaveCSS('filter', 'brightness(0.05)');
   await command(page, 'on');
   await room(11);
   await command(page, 'east');
@@ -322,7 +324,8 @@ test('mobile vertical arrows use normal locked-grate rules and expose keyboard-s
     save.state.location = 11; localStorage.setItem(key, JSON.stringify(save));
   });
   await page.reload();
-  await expect(page.locator('.scene')).toHaveCount(0);
+  await expect(page.locator('.scene')).toBeVisible();
+  await expect(page.locator('.scene .composition')).toHaveCSS('filter', 'brightness(0.05)');
   await expect(page.getByRole('navigation', { name: 'Movement compass' })).toBeVisible();
 });
 
@@ -402,4 +405,22 @@ test('Classic 1977 links to the historical overview and returns to the saved gam
   await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
   await page.getByRole('link', { name: 'Return to the game', exact: false }).click();
   await expect(page.locator('.statusbar')).toContainText('Location 3');
+});
+
+test('lamp changes dim the scene without moving the image or mobile compass', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await begin(page);
+  for (const text of ['east','take lamp','xyzzy','on']) await command(page,text);
+  const scene = page.locator('.scene');
+  const compass = page.getByRole('navigation',{name:'Movement compass'});
+  const sceneBefore=await scene.boundingBox(), compassBefore=await compass.boundingBox();
+  await command(page,'off');
+  await expect(scene.locator('.composition')).toHaveCSS('filter','brightness(0.05)');
+  expect(await scene.boundingBox()).toEqual(sceneBefore);
+  expect(await compass.boundingBox()).toEqual(compassBefore);
+  await expect(page.getByRole('button',{name:'Take BLACK ROD',exact:true})).toBeDisabled();
+  await command(page,'on');
+  await expect(scene.locator('.composition')).toHaveCSS('filter','none');
+  expect(await scene.boundingBox()).toEqual(sceneBefore);
+  await expect(page.getByRole('button',{name:'Take BLACK ROD',exact:true})).toBeEnabled();
 });

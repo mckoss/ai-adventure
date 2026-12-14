@@ -30,7 +30,8 @@
     10: 'A low crawl over cobbles with dim light in the distance',
     11: 'Driftwood and debris beneath a steep underground canyon',
   };
-  $: scene = !dark(game) && (scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' '));
+  $: roomDark = dark(game);
+  $: scene = scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' ');
   let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
   $: carried = inventoryItems(game);
   let directionEcho = '';
@@ -250,7 +251,7 @@
       <div class="room-view" class:illustrated={!!scene}>
         {#if scene}
           <div class="scene-panel">
-            {#key game.location}<RoomScene {game} {scene} {debugMode} ontake={takeObject} />{/key}
+            {#key game.location}<RoomScene {game} {scene} {debugMode} ontake={takeObject} darkened={roomDark} />{/key}
             <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>
           </div>
         {/if}
