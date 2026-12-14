@@ -111,6 +111,9 @@ test('King exits isolate outgoing routes and explain conditional outcomes on mob
   await expect(details.locator('.selected-command')).toHaveText('North · Conditional outcomes');
   await expect(dialog.locator('.route.highlight')).toHaveCount(1);
   await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','28');
+  await expect(dialog.locator('.route.highlight')).toHaveAttribute('marker-start','url(#map-arrow-return)');
+  await expect(dialog.locator('[data-route="28/46>19"]')).toHaveCount(0);
+  await expect(dialog.locator('.route.highlight')).toHaveCSS('stroke-dasharray','0px, 6px');
   await expect(details).toContainText('snake removed');await expect(details).toContainText('snake still blocks the way');
   await page.screenshot({path:'/tmp/cave-map-king-north-mobile.png'});
   const hit=dialog.locator('.route-hit');

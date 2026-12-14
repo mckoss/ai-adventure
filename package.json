@@ -1,6 +1,6 @@
 {
   "name": "ai-adventure",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "data:check": "node scripts/import-data.ts --check",
     "test:coverage": "vitest run --coverage",
     "test:review": "playwright test --config playwright.review.config.ts",
+    "map:route": "node scripts/optimize-map.mjs --route-only",
     "map:optimize": "node scripts/optimize-map.mjs"
   },
   "dependencies": {

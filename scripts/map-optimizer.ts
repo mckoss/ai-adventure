@@ -1,17 +1,19 @@
 import { writeFileSync } from 'node:fs';
 import { greedyLayout } from '../src/map-greedy';
-import { evaluateLayout, type Positions } from '../src/map-routing';
+import { evaluateLayout, fitChannelLayout, routingAlgorithm, ROUTE_STEP } from '../src/map-routing';
 import { roomIds } from '../src/cave-graph';
 import { mapExits, mapRoutes } from '../src/map-exits';
 const steps=Number(process.env.MAP_STEPS??300),seeds=[1977,350,2026];
-const initial=greedyLayout(),baseline=evaluateLayout(initial);
+const fitted=fitChannelLayout(greedyLayout()),initial=fitted.positions,baseline=fitted.evaluation;
 let best={positions:structuredClone(initial),evaluation:baseline};
 console.log(JSON.stringify({phase:'baseline',routes:mapRoutes.length,exits:mapExits.length,metrics:baseline.metrics,score:baseline.score}));
 for(const seed of seeds){
   let randomState=seed;const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296;};
   let current=structuredClone(seed===2026?best.positions:initial);
-  if(seed===350)for(const id of roomIds)if(id>8)current[id].x=current[id].x*168/192;
-  let currentEvaluation=evaluateLayout(current),currentScore=currentEvaluation.score,accepted=0;
+  if(seed===350)for(const id of roomIds)if(id>8)current[id].x=Math.round(current[id].x*168/192/ROUTE_STEP)*ROUTE_STEP;
+  let currentEvaluation:ReturnType<typeof evaluateLayout>;
+  try { currentEvaluation=evaluateLayout(current); } catch { current=structuredClone(best.positions);currentEvaluation=best.evaluation; }
+  let currentScore=currentEvaluation.score,accepted=0;
   if(currentScore<best.evaluation.score && currentEvaluation.metrics.sumSquaredLengths<best.evaluation.metrics.sumSquaredLengths)best={positions:structuredClone(current),evaluation:currentEvaluation};
   console.log(JSON.stringify({phase:'start',seed,score:currentScore,squaredLengthReduction:1-currentEvaluation.metrics.sumSquaredLengths/baseline.metrics.sumSquaredLengths}));
   const movable=roomIds.filter(id=>id>8);
@@ -32,5 +34,5 @@ for(const seed of seeds){
   }
 }
 const report={algorithm:'simulated annealing with moves and swaps; actual routed lengths',seeds,stepsPerSeed:steps,anchoredRooms:[1,2,3,4,5,6,7,8],baseline:baseline.metrics,optimized:best.evaluation.metrics,baselineScore:baseline.score,optimizedScore:best.evaluation.score};
-writeFileSync('src/map-layout.json',JSON.stringify({positions:best.positions,routes:Object.fromEntries(best.evaluation.routes.map(r=>[r.key,r])),report},null,2)+'\n');
+writeFileSync('src/map-layout.json',JSON.stringify({positions:best.positions,routes:Object.fromEntries(best.evaluation.routes.map(r=>[r.key,r])),report:{placement:report,routing:{algorithm:routingAlgorithm,spacing:ROUTE_STEP,expansion:fitted.expansion,metrics:best.evaluation.metrics}}},null,2)+'\n');
 console.log(JSON.stringify(report));
