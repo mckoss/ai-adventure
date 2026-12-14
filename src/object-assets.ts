@@ -1,4 +1,5 @@
 export const objectAssets: Record<string, { id: number; label: string }> = {
+  "dwarf-knife": { id: 17, label: "Dwarf holding a knife" },
   "1": { id: 1, label: "SET OF KEYS" },
   "10": { id: 10, label: "VELVET PILLOW" },
   "11": { id: 11, label: "SNAKE" },

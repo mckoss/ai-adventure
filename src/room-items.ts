@@ -123,3 +123,17 @@ export function roomItems(game: GameState) {
   });
   return [...nearby, ...local].sort((a,b) => (a.id === O.RUG ? 0 : a.y) - (b.id === O.RUG ? 0 : b.y));
 }
+
+
+/** Moving dwarves live in actor state, not the ordinary object placement table. */
+export function roomActors(game:GameState){
+  if(!game.location || game.closed || game.dwarfStage<2)return [];
+  const spots:Spot[]=[[66,90],[35,86],[84,94],[16,94],[49,78]];
+  // The sixth actor is the pirate, never a dwarf overlay.
+  return game.dwarfLocations.slice(0,5).flatMap((location,index)=>{
+    if(location!==game.location)return [];
+    const [x,y]=spots[index];
+    return [{key:`dwarf-${index}`,id:O.DWARF,actor:true,x,y,width:16*y/90,
+      asset:'dwarf-knife',caged:false,label:'A threatening dwarf holding a knife'}];
+  });
+}
