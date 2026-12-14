@@ -338,7 +338,6 @@
     </section>
 
     <nav class="tools" aria-label="Game controls">
-      <button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button>
       <div class="tool-group"><button onclick={save}>Save checkpoint</button><button onclick={restore} disabled={!hasSave}>Restore</button></div>
       <div class="tool-group"><button onclick={exportSave}>Export save</button><button onclick={() => fileInput.click()}>Import save</button><input class="sr-only" type="file" accept=".json,application/json" bind:this={fileInput} onchange={importSave} aria-label="Import saved game" tabindex="-1" /></div>
       <label class="debug-toggle"><input type="checkbox" bind:checked={debugMode} onchange={toggleDebug} /> Debug mode</label>
@@ -348,7 +347,7 @@
     {#if showRestart}<div class="restart-confirm" role="alert"><p>Begin again? Your current expedition will be replaced. A saved checkpoint will remain available.</p><button onclick={restart}>Begin new adventure</button><button onclick={() => { showRestart = false; }}>Keep exploring</button></div>{/if}
   </main>
 
-  <footer><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
+  <footer><button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
 </div>
 
 {#if selectedItem !== undefined}

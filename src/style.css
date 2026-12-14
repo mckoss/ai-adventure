@@ -117,3 +117,5 @@
   h1 .version { margin:0; font-size:8px; letter-spacing:0 }
   .brand { gap:6px }
 }
+
+footer button { border:0; background:none; color:#a7b69c; padding:0; font:inherit; white-space:nowrap; text-decoration:underline; text-underline-offset:3px }
