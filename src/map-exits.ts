@@ -1,9 +1,9 @@
 import { gameData } from './data';
 import { caveEdges, directions, motionName, roomIds, type Direction, type Exploration } from './cave-graph';
 export type Guard={condition:number;pass:boolean};
-export type Outcome={to:number;guards:Guard[];via:number[];message?:number;note?:string};
+export type Outcome={to:number;guards:Guard[];via:number[];message?:number;note?:string;restricted?:boolean};
 export type MapExit={key:string;from:number;motion:number;aliases:number[];command:string;direction:Direction;special:boolean;outcomes:Outcome[]};
-export type MapRoute={key:string;exit:string;from:number;to:number;direction:Direction;special:boolean};
+export type MapRoute={key:string;exit:string;from:number;to:number;direction:Direction;special:boolean;conditional:boolean};
 const knownRooms=new Set(roomIds);
 const names:Record<number,string>={1:'Automatic',29:'Up',30:'Down',43:'East',44:'West',45:'North',46:'South',47:'Northeast',48:'Southeast',49:'Southwest',50:'Northwest',63:'Depression',64:'Entrance',66:'Secret',71:'Plover'};
 export const commandName=(motion:number)=>names[motion] ?? motionName(motion);
@@ -39,13 +39,14 @@ function outcomes(from:number,motion:number,prior:Guard[]=[],via:number[]=[],dep
         if(target && knownRooms.has(target))result.push({to:target,guards:pass,via,note:'The emerald is left behind.'});
       } else {
         let note:string|undefined;
+        const restricted=to===301 || to===303;
         if(to===301){to=199-from;note='Only with empty hands, or carrying just the emerald.';}
         if(to===303){to=gameData.placements[33].place+gameData.placements[33].fixed-from;note='Subject to the troll and bridge; taking the bear is fatal.';}
         if(to>500)result.push({to:from,guards:pass,via,message:to-500});
         else if(to===0)result.push({to:via.at(-1)??from,guards:pass,via,note:'Fatal outcome.'});
         else if(knownRooms.has(to)){
-          if(gameData.travel[to]?.[0]?.motions.includes(1)) result.push(...outcomes(to,1,pass,[...via,to],depth+1).map(o=>({...o,note:note??o.note})));
-          else result.push({to,guards:pass,via,note});
+          if(gameData.travel[to]?.[0]?.motions.includes(1)) result.push(...outcomes(to,1,pass,[...via,to],depth+1).map(o=>({...o,note:note??o.note,restricted:restricted||o.restricted})));
+          else result.push({to,guards:pass,via,note,restricted});
         }
       }
     }
@@ -71,7 +72,7 @@ export function buildExits():MapExit[]{
   return result;
 }
 export const mapExits=buildExits();
-export const mapRoutes:MapRoute[]=mapExits.flatMap(exit=>[...new Set(exit.outcomes.filter(o=>o.to!==exit.from).map(o=>o.to))].map(to=>({key:`${exit.key}>${to}`,exit:exit.key,from:exit.from,to,direction:exit.direction,special:exit.special})));
+export const mapRoutes:MapRoute[]=mapExits.flatMap(exit=>[...new Set(exit.outcomes.filter(o=>o.to!==exit.from).map(o=>o.to))].map(to=>({key:`${exit.key}>${to}`,exit:exit.key,from:exit.from,to,direction:exit.direction,special:exit.special,conditional:exit.outcomes.some(o=>o.guards.length>0||o.restricted)})));
 export function conditionText(guards:Guard[]):string {
   return normalized(guards).map(({condition:c,pass})=>{
     if(c<100)return `${pass?c:100-c}% chance`;
