@@ -51,6 +51,16 @@ export function buildGraph(): CaveEdge[] {
   return [...edges.values()].sort((a,b)=>a.from-b.from || a.to-b.to || a.key.localeCompare(b.key));
 }
 export const caveEdges=buildGraph();
+/** Prefer an available compass command without changing stored travel keys. */
+export function preferredEdge(edge:CaveEdge):CaveEdge {
+  return edge.special ? caveEdges.find(other=>other.from===edge.from && other.to===edge.to && !other.special) ?? edge : edge;
+}
+export function routeLabel(edge:CaveEdge) {
+  const preferred=preferredEdge(edge);
+  const name=motionName(preferred.motions[0]);
+  const expanded:Record<string,string>={DEPRE:'Depression',PLOVE:'Plover',ACROS:'Across',ENTRA:'Entrance',CANYO:'Canyon',FORWA:'Forward',UPSTR:'Upstream',DOWNS:'Downstream'};
+  return preferred.special ? expanded[name] ?? name : '';
+}
 export type Exploration = { version:1; visited:number[]; traveled:string[] };
 export function restoreExploration(value:unknown, game:GameState):Exploration {
   const data=value as Partial<Exploration> | undefined;
@@ -72,11 +82,12 @@ export function explore(previous:Exploration, movements:Movement[], game:GameSta
 }
 export function visibleMap(exploration:Exploration, debug:boolean, current:number) {
   const visible=new Set(debug ? roomIds : [...exploration.visited,current].filter(id=>rooms.has(id)));
-  const traveled=new Set(exploration.traveled);
-  const edges=caveEdges.filter(e=>visible.has(e.from) && visible.has(e.to) && (debug || traveled.has(e.key)));
+  const traveled=new Set(caveEdges.filter(e=>exploration.traveled.includes(e.key)).map(e=>preferredEdge(e).key));
+  const displayed=[...new Map(caveEdges.map(e=>{const preferred=preferredEdge(e);return [preferred.key,preferred];})).values()];
+  const edges=displayed.filter(e=>visible.has(e.from) && visible.has(e.to) && (debug || traveled.has(e.key)));
   // An untraveled exit reveals only its source and direction, never a destination.
   const stubs=new Map<string,{from:number;direction:Direction;special:boolean}>();
-  if(!debug) for(const edge of caveEdges) if(visible.has(edge.from) && !traveled.has(edge.key)) {
+  if(!debug) for(const edge of displayed) if(visible.has(edge.from) && !traveled.has(edge.key)) {
     const key=`${edge.from}:${edge.direction.label}`;
     stubs.set(key,{from:edge.from,direction:edge.direction,special:edge.special});
   }

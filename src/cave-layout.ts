@@ -1,6 +1,6 @@
 import { caveEdges, roomIds, type CaveEdge, type Direction } from './cave-graph';
 export type Point={x:number;y:number};
-export const NODE_W=144, NODE_H=48;
+export const NODE_RADIUS=48;
 const key=(p:Point)=>`${p.x},${p.y}`;
 const distance=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 
@@ -56,13 +56,14 @@ export function layoutRooms():Record<number,Point> {
     }
     if(!changed) break;
   }
-  return Object.fromEntries(roomIds.map(id=>[id,{x:cells[id].x*240,y:cells[id].y*144}]));
+  return Object.fromEntries(roomIds.map(id=>[id,{x:cells[id].x*192,y:cells[id].y*144}]));
 }
 export const positions=layoutRooms();
 export function port(id:number,direction:Direction,reverse=false):Point {
   const p=positions[id], sign=reverse?-1:1;
   const offset=['Up','Down'].includes(direction.label)?24:['Other','Auto'].includes(direction.label)?-24:0;
-  return {x:p.x+direction.dx*NODE_W/2*sign+offset,y:p.y+direction.dy*NODE_H/2*sign};
+  const radius=offset ? Math.sqrt(NODE_RADIUS**2-offset**2) : NODE_RADIUS/Math.hypot(direction.dx,direction.dy);
+  return {x:p.x+direction.dx*radius*sign+offset,y:p.y+direction.dy*radius*sign};
 }
 export const stubLength=(direction:Direction)=>direction.label==='Other'?80:['Up','Down'].includes(direction.label)?56:32;
 export function stubPath(from:number,direction:Direction) {
@@ -74,7 +75,7 @@ export function stubPath(from:number,direction:Direction) {
 // endpoint leads enforce compass direction even when geography is contradictory.
 const STEP=24;
 const blocked=new Set<string>();
-for(const p of Object.values(positions)) for(let x=-3;x<=3;x++) for(let y=-1;y<=1;y++) blocked.add(key({x:p.x/STEP+x,y:p.y/STEP+y}));
+for(const p of Object.values(positions)) for(let x=-2;x<=2;x++) for(let y=-2;y<=2;y++) blocked.add(key({x:p.x/STEP+x,y:p.y/STEP+y}));
 const xs=Object.values(positions).map(p=>p.x/STEP),ys=Object.values(positions).map(p=>p.y/STEP);
 const bounds={left:Math.min(...xs)-10,right:Math.max(...xs)+10,top:Math.min(...ys)-10,bottom:Math.max(...ys)+10};
 const usage=new Map<string,number>();
@@ -88,7 +89,13 @@ class Heap {
 export function routeEdge(edge:CaveEdge):string {
   const cached=cache.get(edge.key);if(cached)return cached;
   const a=port(edge.from,edge.direction),b=port(edge.to,edge.direction,true),d=edge.direction;
-  const start={x:a.x/STEP+d.dx,y:a.y/STEP+d.dy},end={x:b.x/STEP-d.dx,y:b.y/STEP-d.dy};
+  // The straight lead starts exactly on the circle and ends on the routing grid.
+  const lead=(id:number,reverse=false)=>{
+    const center=positions[id],sign=reverse?-1:1;
+    const offset=['Up','Down'].includes(d.label)?24:['Other','Auto'].includes(d.label)?-24:0;
+    return {x:(center.x+offset)/STEP+d.dx*3*sign,y:center.y/STEP+d.dy*3*sign};
+  };
+  const start=lead(edge.from),end=lead(edge.to,true);
   const open=new Heap();open.push({p:start,g:0,f:distance(start,end),axis:-1});
   const seen=new Map<string,number>();let result:Search|undefined;
   let iterations=0;
