@@ -2,7 +2,7 @@
   import { objectLabel, takeCommand } from './object-controls';
   import { roomTitle } from './room-titles';
   import { OBJECT as O, type GameState } from './engine';
-  import { roomAsset, roomItems } from './room-items';
+  import { roomAsset, roomItems, roomActors } from './room-items';
 
   export let game: GameState;
   export let scene: string;
@@ -12,7 +12,10 @@
   export let ontake: ((id: number) => void) | undefined = undefined;
   let zoom: HTMLDialogElement;
   const base = import.meta.env.BASE_URL;
-  $: items = showItems ? roomItems(game) : [];
+  $: items = showItems ? [
+    ...roomItems(game).map(item=>({...item,key:`object-${item.id}`,actor:false})),
+    ...roomActors(game),
+  ].sort((a,b)=>(a.id===O.RUG?0:a.y)-(b.id===O.RUG?0:b.y)) : [];
 </script>
 
 {#snippet illustration(enlarged = false)}
@@ -21,8 +24,8 @@
     <img class="landscape" src={base + 'rooms/' + roomAsset(game) + '.webp'} alt={scene} width="1344" height="756" />
     <span class="room-title">{roomTitle(game.location, debugMode)}</span>
     </button>
-    {#each items as item (item.id)}
-      <span class="prop" data-item={item.id} title={item.label}
+    {#each items as item (item.key)}
+      <span class="prop" data-item={item.id} data-actor={item.actor?item.key:undefined} title={item.label}
         style:left={item.x + '%'} style:top={item.y + '%'} style:width={item.width + '%'}
         class:flat={item.id === O.KEYS || item.id === O.ROD || item.id === O.ROD2}
         class:lean={item.id === O.PLANT2 && game.location === 67 && game.prop[O.PLANT2] === 2}
@@ -32,7 +35,7 @@
           <img class="bird" alt="Bird inside the cage" src={base + 'items/8.webp'} />
         {/if}
         <img class="cutout" alt={item.label} src={base + 'items/' + item.asset + '.webp'} />
-        {#if ontake && takeCommand(item.id) && !('room' in item && item.room !== game.location)}
+        {#if !item.actor && ontake && takeCommand(item.id) && !('room' in item && item.room !== game.location)}
           <button class="take-object" aria-label={'Take ' + objectLabel(item.id)} title={'Take ' + objectLabel(item.id)}
             disabled={darkened || !!game.pending || game.ended} onclick={() => ontake?.(item.id)}></button>
         {/if}

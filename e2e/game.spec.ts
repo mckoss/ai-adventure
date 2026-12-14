@@ -115,7 +115,8 @@ test('installed service worker supports offline reload and continued play', asyn
   for (const view of ['8-open', '9-open', '17-span', '27-span', '94-open', '117-broken', '122-broken']) {
     expect(assets).toContain('/ai-adventure/rooms/' + view + '.webp');
   }
-  expect(assets.filter(url => url.includes('/items/'))).toHaveLength(41);
+  expect(assets.filter(url => url.includes('/items/'))).toHaveLength(42);
+    expect(assets).toContain('/ai-adventure/items/dwarf-knife.webp');
   await context.setOffline(false);
 });
 
@@ -512,4 +513,41 @@ test('inventory taps eat, drink, toggle the lamp and ask before ambiguous action
   await page.screenshot({path:'/tmp/adventure-inventory-branding.png'});
   await expect(page).toHaveTitle('Classic Adventure (Colossal Cave - 1977)');
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(801);
+});
+
+test('Swiss Cheese Room shows persistent armed dwarves without pickup controls',async({page})=>{
+  await page.setViewportSize({width:412,height:800});await page.goto('./');
+  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai-adventure-session-v1')!));
+  save.state.location=save.state.oldLocation=save.state.oldLocation2=66;
+  save.state.place[2]=-1;save.state.prop[2]=1;
+  save.state.dwarfStage=2;save.state.dwarfLocations=[66,0,0,0,0,0];
+  save.state.dwarfPrevious=[66,0,0,0,0,0];save.state.dwarfSeen=[true,false,false,false,false,false];
+  save.entries=[];delete save.state.pending;
+  const load=async()=>page.getByLabel('Import saved game',{exact:true}).setInputFiles({name:'dwarves.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(save))});
+  await load();
+  const dwarves=page.locator('.scene [data-actor]');
+  await expect(dwarves).toHaveCount(1);
+  await expect(dwarves.locator('img')).toHaveAttribute('src',/dwarf-knife\.webp$/);
+  await expect(dwarves.locator('button')).toHaveCount(0);
+  await expect(dwarves.locator('img')).toHaveJSProperty('complete',true);
+  const alpha=await dwarves.locator('img').evaluate(node=>{
+    const image=node as HTMLImageElement,canvas=document.createElement('canvas');
+    canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+    const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);
+    const bytes=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let transparent=0,opaque=0;for(let i=3;i<bytes.length;i+=4){if(bytes[i]===0)transparent++;if(bytes[i]>=250)opaque++;}
+    return {transparent,opaque};
+  });
+  expect(alpha.transparent).toBeGreaterThan(100);expect(alpha.opaque).toBeGreaterThan(100);
+  await command(page,'null');
+  await expect(page.getByRole('log')).toContainText(/dwarf/i);
+  await expect(dwarves).toHaveCount(1);
+  await page.getByRole('button',{name:'Enlarge room illustration',exact:true}).click();
+  const zoom=page.getByRole('dialog',{name:'Enlarged room illustration'});
+  await expect(zoom.locator('[data-actor]')).toHaveCount(1);
+  await page.getByRole('button',{name:'Close enlarged view',exact:true}).click();
+  await page.screenshot({path:'/tmp/adventure-swiss-cheese-dwarf.png'});
+  await page.reload();await expect(dwarves).toHaveCount(1);
+  save.state.dwarfLocations=[66,66,0,0,0,66];await load();await expect(dwarves).toHaveCount(2);
+  save.state.dwarfLocations=[0,0,0,0,0,66];save.state.knifeLocation=66;await load();await expect(dwarves).toHaveCount(0);
 });

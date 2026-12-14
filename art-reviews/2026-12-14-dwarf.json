@@ -1,0 +1,7 @@
+{
+  "asset": "public/items/dwarf-knife.webp",
+  "generator": "built-in image_gen",
+  "transparent_background": true,
+  "prompt": "Create one production game sprite: a full-body threatening little fantasy cave dwarf holding a clearly visible small steel throwing knife in his right hand. Short stocky adult fantasy dwarf, rugged weathered face, thick brown-gray beard, simple worn brown leather vest, muted ochre tunic, sturdy boots. Alert guarded stance facing viewer in slight three-quarter view, feet planted, knife held low and outward so blade silhouette is clear; no attack victim, no blood. Rich realistic storybook fantasy rendering, finely textured leather and cloth, warm honey-colored cave illumination from upper left, subdued earthy browns and gray steel, matching a hand-painted realistic Colossal Cave Adventure inventory cutout. Entire figure including boots and knife inside frame, tight centered full-body composition with small padding, isolated on genuine transparent alpha background. No cave backdrop, no floor plane, no scenery, no text, no border, no watermark, no checkerboard painted into the pixels. This is a reusable overlay composited over illustrated cave rooms.",
+  "encoding": "WebP, height 600px, quality 92, alpha quality 100; original alpha preserved"
+}

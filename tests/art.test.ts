@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createGame, OBJECT as O, step } from '../src/engine';
 import { gameData } from '../src/data';
 import { roomTitle, roomTitles } from '../src/room-titles';
-import { itemAsset, roomAsset, roomItems } from '../src/room-items';
+import { itemAsset, roomAsset, roomItems, roomActors } from '../src/room-items';
 
 it('places every inventory object on the cave floor when dropped', () => {
   const game = createGame();
@@ -98,4 +98,18 @@ it('hides identifying names throughout both mazes outside debug mode', () => {
   for (const id of ends) expect(roomTitle(id)).toBe('Dead End');
   for (const id of [...passages, ...ends]) expect(roomTitle(id, true)).toBe(roomTitles[id]);
   expect(roomTitle(15)).toBe('Hall of Mists');
+});
+
+
+it('shows every present hostile dwarf with a knife without treating the pirate as a dwarf',()=>{
+  const game=createGame();game.location=66;game.dwarfLocations=[66,66,0,19,0,66];
+  expect(roomActors(game)).toEqual([]);
+  game.dwarfStage=2;const before=structuredClone(game);
+  const actors=roomActors(game);expect(actors).toHaveLength(2);
+  expect(new Set(actors.map(actor=>actor.key)).size).toBe(2);
+  expect(actors.every(actor=>actor.asset==='dwarf-knife' && actor.id===O.DWARF && actor.actor)).toBe(true);
+  expect(game).toEqual(before);
+  game.dwarfLocations[0]=0;expect(roomActors(game).map(actor=>actor.key)).toEqual(['dwarf-1']);
+  game.location=67;expect(roomActors(game)).toEqual([]);
+  game.location=66;game.closed=true;expect(roomActors(game)).toEqual([]);
 });
