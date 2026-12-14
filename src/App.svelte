@@ -347,7 +347,7 @@
     {#if showRestart}<div class="restart-confirm" role="alert"><p>Begin again? Your current expedition will be replaced. A saved checkpoint will remain available.</p><button onclick={restart}>Begin new adventure</button><button onclick={() => { showRestart = false; }}>Keep exploring</button></div>{/if}
   </main>
 
-  <footer><button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
+  <footer>{#if !online}<span>Offline exploration</span>{/if}<button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
 </div>
 
 {#if selectedItem !== undefined}
