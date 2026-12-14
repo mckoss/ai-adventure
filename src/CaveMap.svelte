@@ -109,12 +109,12 @@
       <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each view.routes.filter(r=>!activeKeys.has(r.key)) as route (route.key)}
-          <path class="route context-route" d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} />
+          <path class="route context-route" class:conditional={route.conditional} d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} />
         {/each}
         {#each active as route (route.key)}
           <g data-exit={route.exit} data-to={route.to} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
-            <path class="route highlight" style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} data-from={route.from} data-to={route.to} />
+            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
         {/each}
         {#each view.exits.filter(e=>e.unexplored) as item (item.exit.key)}
@@ -168,7 +168,7 @@
       </ul>
     {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
   </section>
-  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Dashed stubs: unexplored · Crossings are not junctions.</p>
+  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
 
 <style>
@@ -179,7 +179,7 @@
   nav{display:flex;gap:6px;align-items:center;padding:6px 10px}nav span{margin-left:auto;color:#705d40;font-size:10px}
   .map-canvas{position:relative;min-height:0;flex:1;background:radial-gradient(ellipse at center,transparent 50%,#956b2e18),repeating-linear-gradient(0deg,#84663f06 0px,#84663f06 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 30px #8c5c2515}
   svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}svg:active{cursor:grabbing}.north{position:absolute;right:12px;top:10px;pointer-events:none;color:#67451f}
-  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#806743;stroke-width:1.6;opacity:.12}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#e8d6ae;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#826137;stroke-width:2.5;fill:#e8cd98}
+  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#806743;stroke-width:1.6;opacity:.12}.route.conditional{stroke-dasharray:0 6}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#e8d6ae;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#826137;stroke-width:2.5;fill:#e8cd98}
   .exit-stub path{fill:none;stroke:#916a37;stroke-dasharray:4 4;stroke-width:2}.exit-label{font:10px ui-monospace,monospace;fill:#684622;paint-order:stroke;stroke:#e8d6ae;stroke-width:3px;pointer-events:none}
   .room-node{cursor:pointer}.room-box{fill:#f0e1c1;stroke:#a18457;stroke-width:1.5}.room-node.selected .room-box{stroke:#67451f;stroke-width:2.5}.room-node.current .room-box{fill:#e5c588;stroke:#795022;stroke-width:2.5}
   .room-label{font:500 28px ui-monospace,monospace;fill:#49331c;pointer-events:none}.room-id{font:8px ui-monospace,monospace;fill:#80643e;pointer-events:none}.you-dot{fill:#8a5424}.location-halo{fill:none;stroke:#8a5424;stroke-width:3;animation:location-pulse 1.8s ease-in-out infinite;pointer-events:none}

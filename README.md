@@ -174,6 +174,7 @@ Selecting a room highlights only its outgoing exits. Each command has a colored
 port and its own route track. Tap a port, route, or arrow in the exit selector to
 isolate that command; its name and possible outcomes appear below the map. Tap an
 outcome to trace that destination, or **All exits** to restore the overview.
+Conditional exits use dotted routes; unconditional routes stay solid.
 Conditional returns (such as the snake blocking King’s north exit) are listed
 without drawing misleading connections through other destinations. Equivalent
 synonyms share one command; commands with different conditions remain separate.
