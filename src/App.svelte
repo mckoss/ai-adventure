@@ -2,10 +2,11 @@
   import { roomTitle } from './room-titles';
   import Compass from "./Compass.svelte";
   import RoomScene from "./RoomScene.svelte";
-  import { onMount, tick } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
 
   import { gameData } from './data';
+  import { inventoryItems, takeCommand } from './object-controls';
   import { itemAsset } from './room-items';
 
   const version = __APP_VERSION__;
@@ -31,6 +32,10 @@
   };
   $: scene = !dark(game) && (scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' '));
   let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
+  $: carried = inventoryItems(game);
+  let directionEcho = '';
+  let echoTimer: ReturnType<typeof setTimeout>;
+  onDestroy(() => clearTimeout(echoTimer));
   let command = '';
   let history: string[] = [];
   let historyIndex = 0;
@@ -80,10 +85,21 @@
     if (transcript) transcript.scrollTop = transcript.scrollHeight;
   }
 
-  function submit() { runCommand(command.trim(), true); }
+  function submit() { directionEcho = ''; runCommand(command.trim(), true); }
 
   function move(command: string) {
-    if (!game.pending && !game.ended) runCommand(command, false);
+    if (game.pending || game.ended) return;
+    const text = ({ N:'NORTH', S:'SOUTH', E:'EAST', W:'WEST' } as Record<string,string>)[command] ?? command;
+    runCommand(text, false);
+    directionEcho = text;
+    clearTimeout(echoTimer);
+    echoTimer = setTimeout(() => directionEcho = '', 1400);
+  }
+
+  function takeObject(id: number) {
+    if (game.pending || game.ended || dark(game)) return;
+    const text = takeCommand(id);
+    if (text) { command = ''; runCommand(text, false); }
   }
 
   function runCommand(text: string, focusInput: boolean) {
@@ -91,7 +107,7 @@
     history = [...history, text];
     historyIndex = history.length;
     draft = '';
-    if (focusInput) command = '';
+    command = '';
     notice = '';
     const result = step(game, text);
     game = result.state;
@@ -212,7 +228,7 @@
       <span class="brand-mark" aria-hidden="true">⌁</span>
       <div><span class="eyebrow">A journey beneath the surface</span><h1>AI Adventure <span class="version">v{version}</span></h1></div>
     </div>
-    <div class="edition"><span class="status-dot" class:offline={!online}></span>{online ? 'Classic 1977' : 'Offline exploration'}</div>
+    <div class="edition"><span class="status-dot" class:offline={!online}></span><a href={import.meta.env.BASE_URL + 'history.html'} title="History of Colossal Cave Adventure">{online ? 'Classic 1977' : 'Offline exploration'}</a></div>
   </header>
 
   <main>
@@ -233,9 +249,10 @@
 
       <div class="room-view" class:illustrated={!!scene}>
         {#if scene}
-          {#key game.location}
-            <RoomScene {game} {scene} {debugMode} />
-          {/key}
+          <div class="scene-panel">
+            {#key game.location}<RoomScene {game} {scene} {debugMode} ontake={takeObject} />{/key}
+            <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>
+          </div>
         {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable expedition log must be keyboard accessible.) -->
       <div bind:this={transcript} class="transcript" role="log" aria-label="Adventure transcript" aria-live="polite" aria-relevant="additions" tabindex="0">
@@ -261,10 +278,21 @@
 
       </div>
 
+      <div class="inventory-strip" role="region" aria-label="Current inventory">
+        <span class="inventory-heading">Inventory</span>
+        {#each carried as item (item.id)}
+          <span class="inventory-icon" title={item.label}>
+            {#if item.asset}<img src={import.meta.env.BASE_URL + 'items/' + item.asset + '.webp'} alt={item.label} />
+            {:else}<span>{item.label}</span>{/if}
+          </span>
+        {:else}<span class="inventory-empty">Empty</span>{/each}
+      </div>
       <div class="command-area">
         <div class="movement-console">
-          <Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} />
+          <div class="desktop-compass"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>
+          {#if !scene}<div class="mobile-compass no-scene"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>{/if}
           <div class="command-panel">
+            {#if directionEcho}<div class="direction-echo" role="status">Sent: <strong>{directionEcho}</strong></div>{/if}
             {#if notice}<p class="save-notice" role="status">{notice}</p>{/if}
             <div class="command-form">
               <label class="input-prompt" for="command"><span aria-hidden="true">›</span><span class="sr-only">Your command</span></label>
@@ -303,5 +331,5 @@
     {#if showRestart}<div class="restart-confirm" role="alert"><p>Begin again? Your current expedition will be replaced. A saved checkpoint will remain available.</p><button onclick={restart}>Begin new adventure</button><button onclick={() => { showRestart = false; }}>Keep exploring</button></div>{/if}
   </main>
 
-  <footer><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure/tree/main/original" target="_blank" rel="noreferrer">Historical sources <span aria-hidden="true">↗</span></a></footer>
+  <footer><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
 </div>

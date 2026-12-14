@@ -21,13 +21,20 @@ WEST
 ```
 
 Tap the retro compass rose to send a movement command without opening the
-mobile keyboard. Recognized bearings light up; unavailable bearings are dimmed.
+mobile keyboard. On phones, it overlays the room image in a compact translucent
+panel; tap its center + to expand the targets. Direction taps clear the command
+box and briefly display the equivalent text command. Recognized bearings light up; unavailable bearings are dimmed.
 Up and Down arrows appear where the room recognizes those commands. Locks and
 other puzzle obstacles still apply. Movement pauses while answering a question.
 
 Use `NORTH`, `SOUTH`, `UP`, `DOWN`, and other directions; abbreviations such as
 `N` and `SW` work. Try `LOOK`, `HELP`, `SCORE`, `TAKE`, `DROP`, `OPEN`, and
 `READ`. The classic vocabulary matches the first five letters of a word.
+Tap an object in the room illustration (or enlarged view) to issue its TAKE
+command. Normal puzzle and carrying rules apply; distant objects cannot be
+taken from another room. The inventory icon strip shows carried items and
+updates with their state.
+
 The game sometimes asks a follow-up question; answer it before continuing.
 The field guide gives basic controls without revealing puzzle solutions.
 

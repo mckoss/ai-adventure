@@ -4,6 +4,7 @@
   export let paused = false;
   export let ended = false;
   export let onmove: (command: string) => void;
+  let expanded = false;
   const bearings = [
     { short: 'N', name: 'North', code: 45, angle: 0, x: 50, y: 12 },
     { short: 'NE', name: 'Northeast', code: 47, angle: 45, x: 77, y: 23 },
@@ -19,7 +20,7 @@
   $: vertical = elevations.filter(direction => motions.has(direction.code));
 </script>
 
-<nav class="navigation-instrument" aria-label="Movement compass">
+<nav class="navigation-instrument" class:expanded class:has-vertical={vertical.length > 0} aria-label="Movement compass">
   <div class="instrument-label"><span class:lit={!paused && !ended}></span>BEARING CONTROL</div>
   <div class="instrument-body">
     <div class="rose">
@@ -29,12 +30,16 @@
         {#each Array(32) as _, i}
           <path d="M100 11 V16" transform={'rotate(' + i * 11.25 + ' 100 100)'} class="tick" />
         {/each}
+        {#each bearings as bearing}
+          <path d="M100 43 L111 82 L100 100 L89 82 Z" transform={'rotate(' + bearing.angle + ' 100 100)'} class="rose-point" class:lit-point={motions.has(bearing.code) && !ended} />
+        {/each}
         <path d="M100 42 L110 77 L141 59 L123 90 L158 100 L123 110 L141 141 L110 123 L100 158 L90 123 L59 141 L77 110 L42 100 L77 90 L59 59 L90 77 Z" class="star" />
         <path d="M100 42 V158 M42 100 H158 M59 59 L141 141 M141 59 L59 141" class="spokes" />
         <circle cx="100" cy="100" r="8" class="hub" />
       </svg>
+      <button class="size-toggle" aria-label={expanded ? 'Collapse compass' : 'Expand compass'} aria-expanded={expanded} onclick={() => expanded = !expanded}>{expanded ? '−' : '+'}</button>
       {#each bearings as bearing}
-        <button type="button" class="bearing" class:available={motions.has(bearing.code) && !paused && !ended}
+        <button type="button" class="bearing" class:available={motions.has(bearing.code) && !ended}
           style:left={bearing.x + '%'} style:top={bearing.y + '%'}
           disabled={!motions.has(bearing.code) || paused || ended}
           aria-label={'Move ' + bearing.name.toLowerCase()}
@@ -58,7 +63,7 @@
       </div>
     {/if}
   </div>
-  <div class="instrument-note">{ended ? 'EXPEDITION COMPLETE' : paused ? 'ANSWER PROMPT TO NAVIGATE' : 'TAP A LIT BEARING · OBSTACLES APPLY'}</div>
+  <div class="instrument-note">{ended ? 'EXPEDITION COMPLETE' : paused ? 'ANSWER YES / NO · BEARINGS SHOWN' : 'TAP A LIT BEARING · OBSTACLES APPLY'}</div>
 </nav>
 
 <style>
@@ -72,10 +77,14 @@
   .outer-ring,.inner-ring,.tick,.spokes { fill:none; stroke:#697052; stroke-width:.7 }
   .inner-ring { stroke-dasharray:1 4 }
   .star { fill:#74704a44; stroke:#a69a6466; stroke-width:.7 }
+  .rose-point { fill:transparent; stroke:transparent }
+  .lit-point { fill:#d4b66b99; stroke:#ffdf8e; stroke-width:.8 }
+  .size-toggle { display:none }
+  .bearing.available:disabled { opacity:.9 }
   .hub { fill:#d9bd7d; stroke:#18291d; stroke-width:4 }
   .bearing { position:absolute; width:44px; height:44px; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; border:1px solid transparent; border-radius:50%; padding:0; background:transparent; color:#53604d; font:10px var(--mono,monospace); touch-action:manipulation }
   .bearing svg { width:19px; height:19px; fill:currentColor; opacity:.55 }
-  .bearing.available { color:#ffe2a0; cursor:pointer; background:radial-gradient(#bba86320,transparent 72%); text-shadow:0 0 8px #e2c27b55 }
+  .bearing.available { color:#ffe2a0; cursor:pointer; border-color:#bca76f88; background:radial-gradient(#c3a45e55,#423e2488); text-shadow:0 0 8px #e2c27b55 }
   .bearing.available svg { opacity:1; filter:drop-shadow(0 0 3px #cbb36a66) }
   .bearing:disabled { cursor:default; opacity:.65 }
   .bearing:hover:enabled,.bearing:active:enabled { border-color:#d5c18b; background:#af9c6138; color:#fff3cb }
@@ -86,4 +95,23 @@
   .vertical button:disabled { opacity:.3; cursor:default }
   .vertical button:hover:enabled { background:#af9c6138 }
   .instrument-note { font-size:8px; text-align:center; letter-spacing:.04em; color:#a9b095; line-height:1.5 }
+  @media(max-width:760px) {
+    .navigation-instrument { width:128px; padding:4px; background:#101b17b8; border-color:#b7a16c88; backdrop-filter:blur(3px); box-shadow:0 2px 8px #0005 }
+    .navigation-instrument.has-vertical { width:178px }
+    .instrument-label,.instrument-note { display:none }
+    .instrument-body { gap:4px }
+    .rose { width:118px; height:118px }
+    .bearing { width:30px; height:30px; font-size:8px }
+    .bearing svg { width:13px; height:13px }
+    .vertical { gap:4px }
+    .vertical button { min-height:44px; padding:2px }
+    .vertical button span { font-size:20px }
+    .size-toggle { display:block; position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:30px; height:30px; padding:0; border:1px solid #a3956388; border-radius:50%; color:#ffe2a0; background:#19271ee8; font:18px monospace; cursor:pointer }
+    .navigation-instrument.expanded { width:200px }
+    .navigation-instrument.expanded.has-vertical { width:250px }
+    .expanded .rose { width:190px; height:190px }
+    .expanded .bearing { width:44px; height:44px; font-size:10px }
+    .expanded .bearing svg { width:19px; height:19px }
+    .expanded .size-toggle { width:44px; height:44px }
+  }
 </style>
