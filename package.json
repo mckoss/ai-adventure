@@ -1,6 +1,6 @@
 {
   "name": "ai-adventure",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "data:import": "node scripts/import-data.ts",
     "data:check": "node scripts/import-data.ts --check",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:review": "playwright test --config playwright.review.config.ts"
   },
   "dependencies": {
     "svelte": "^5.61.0"

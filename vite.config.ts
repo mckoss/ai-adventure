@@ -16,7 +16,9 @@ export default defineConfig({
   plugins: [
     svelte(),
     artHistory(),
+    artHistory(true),
     artBacklog(),
+    artBacklog(true),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "icon-192.png", "icon-512.png"],

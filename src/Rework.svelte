@@ -2,11 +2,12 @@
   import { onMount } from 'svelte';
   import type { RequestItem } from '../scripts/art-backlog';
   export let scene: string;
+  export let objectId: number | undefined = undefined;
   export let room: number;
   export let state: number;
   export let renders: { hash: string; version: string }[];
   export let viewed: string | undefined;
-  const endpoint = import.meta.env.BASE_URL + '__backlog/';
+  $: endpoint = import.meta.env.BASE_URL + (objectId === undefined ? '__backlog/' : '__object_backlog/');
   type Draft = { action: 'revert' | 'regenerate'; source: string; instructions: string; dirty: boolean };
   let entries: RequestItem[] = [];
   let drafts: Record<string, Draft> = {};
@@ -29,7 +30,7 @@
   });
   function changed() { draft.dirty = true; drafts = drafts; message = ''; }
   async function currentHash(asset: string) {
-    const response = await fetch(import.meta.env.BASE_URL + 'rooms/' + asset + '.webp');
+    const response = await fetch(import.meta.env.BASE_URL + (objectId === undefined ? 'rooms/' : 'items/') + asset + '.webp');
     if (!response.ok) throw new Error('Cannot read current image');
     const bytes = new Uint8Array(await response.arrayBuffer());
     const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
@@ -45,7 +46,7 @@
     const expectedUpdatedAt = saved?.updatedAt ?? null;
     busy = true; error = ''; message = '';
     try {
-      const entry = { scene: targetScene, room: targetRoom, state: targetState, action, source: source || await currentHash(targetScene), instructions };
+      const entry = { ...(objectId === undefined ? {} : { kind: 'object', object: objectId }), scene: targetScene, room: targetRoom, state: targetState, action, source: source || await currentHash(targetScene), instructions };
       const response = await fetch(endpoint + targetScene, { method: remove ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ entry, expectedUpdatedAt }) });
       const result = await response.json();
@@ -53,7 +54,7 @@
       entries = [...entries.filter(e => e.scene !== targetScene), ...(remove ? [] : [result])];
       targetDraft.dirty = false;
       drafts = { ...drafts };
-      message = remove ? 'Removed from backlog.' : 'Saved to art-backlog/' + targetScene + '.json';
+      message = remove ? 'Removed from backlog.' : 'Saved to art-backlog/' + (objectId === undefined ? '' : 'objects/') + targetScene + '.json';
     } catch (e) { error = e instanceof Error ? e.message : String(e); }
     finally { busy = false; }
   }
@@ -78,14 +79,14 @@
         <span>{draft.dirty ? 'Unsaved draft' : saved ? 'Queued' : ''}</span>
       </div>
     </fieldset>
-    <small>Queues background artwork for later work. No images change now. Drafts stay while you browse; save before closing.</small>
+    <small>Queues {objectId === undefined ? 'background' : 'object'} artwork for later work. No images change now. Drafts stay while you browse; save before closing.</small>
   {/if}
   {#if message}<p role="status">{message}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
   {#if showQueue}<div class="queue">
     {#if !entries.length}<p>No requests yet.</p>{/if}
     {#each entries.slice().sort((a,b) => a.room-b.room) as entry}
-      <a href={'#' + entry.room + '/' + entry.state}>Room {entry.room} · {entry.scene} · {entry.action}</a>
+      <a href={objectId === undefined ? '#' + entry.room + '/' + entry.state : 'object-review.html?asset=' + entry.scene + '&room=' + entry.room + '&state=' + entry.state}>{objectId === undefined ? 'Room ' + entry.room : 'Object ' + entry.object} · {entry.scene} · {entry.action}</a>
       <p>{entry.instructions || 'No additional instructions'}</p>
     {/each}
   </div>{/if}
