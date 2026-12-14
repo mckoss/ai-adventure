@@ -31,6 +31,13 @@ test('debug map shows all rooms, supports selection, pan, zoom and reduced motio
   await page.goto('./');await page.getByRole('checkbox',{name:'Debug mode'}).check();
   await page.getByRole('button',{name:'Map',exact:true}).click();
   await expect(map(page).locator('.room-node')).toHaveCount(140);
+  await expect(map(page).locator('circle.room-box')).toHaveCount(140);
+  const labels=await map(page).locator('.room-label').allTextContents();
+  expect(labels.every(label=>/^[A-Za-z0-9]+$/.test(label))).toBe(true);
+  const exitLabels=await map(page).locator('.exit-label').allTextContents();
+  expect(exitLabels.some(label=>/^(N|S|E|W|NE|NW|SE|SW)(?:\s|$)/.test(label))).toBe(false);
+  await expect(map(page).getByRole('region',{name:'Selected room'})).not.toContainText('ENTER');
+  await expect(map(page).getByRole('region',{name:'Selected room'})).not.toContainText('Up');
   await expect(map(page).locator('.current')).toHaveAttribute('data-room','1');
   await page.screenshot({path:'/tmp/cave-map-full-desktop.png'});
   await page.getByRole('button',{name:'Your location',exact:true}).click();
