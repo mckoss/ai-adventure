@@ -242,7 +242,7 @@
         <div class="opening-label" aria-hidden="true">EXPEDITION LOG <span>350-point edition</span></div>
         {#each entries as entry}
           <div class="entry" class:inventory={entry.art?.[0]?.startsWith('items/')} class:command-entry={entry.kind === 'command'} class:notice-entry={entry.kind === 'notice'}>
-            {#if entry.kind === 'command'}<span class="prompt-mark" aria-hidden="true">›</span><span class="sr-only">Your command: </span>{/if}
+            {#if entry.kind === 'command'}<span class="sr-only">Your command: </span>{/if}
             {#each entry.art ?? [] as path}
               {#if path.startsWith('rooms/')}
                 <div class="travel-image">
