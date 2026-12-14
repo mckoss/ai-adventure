@@ -1,6 +1,5 @@
 <script lang="ts">
   import { roomTitle } from './room-titles';
-  import CaveMap from './CaveMap.svelte';
   import { explore, restoreExploration, type Exploration } from './cave-graph';
   import Compass from "./Compass.svelte";
   import RoomScene from "./RoomScene.svelte";
@@ -22,6 +21,11 @@
   let game = opening.state;
   let exploration = restoreExploration(undefined, game);
   let showMap = false;
+  let MapComponent: typeof import('./CaveMap.svelte').default;
+  async function openMap() {
+    try { MapComponent ??= (await import('./CaveMap.svelte')).default; showMap = true; }
+    catch { notice = 'The map could not load. Please try again.'; }
+  }
   const scenes: Record<number, string> = {
     1: 'A brick springhouse at the end of a sunlit forest road',
     2: 'A wooded hill with a road descending toward the distant springhouse',
@@ -346,7 +350,7 @@
     </section>
 
     <nav class="tools" aria-label="Game controls">
-      <button onclick={() => showMap = true}>Map</button>
+      <button onclick={openMap}>Map</button>
       <div class="tool-group"><button onclick={save}>Save checkpoint</button><button onclick={restore} disabled={!hasSave}>Restore</button></div>
       <div class="tool-group"><button onclick={exportSave}>Export save</button><button onclick={() => fileInput.click()}>Import save</button><input class="sr-only" type="file" accept=".json,application/json" bind:this={fileInput} onchange={importSave} aria-label="Import saved game" tabindex="-1" /></div>
       <label class="debug-toggle"><input type="checkbox" bind:checked={debugMode} onchange={toggleDebug} /> Debug mode</label>
@@ -372,4 +376,4 @@
   </dialog>
 {/if}
 
-{#if showMap}<CaveMap {exploration} location={game.location || game.oldLocation || 1} debug={debugMode} onclose={() => showMap = false} />{/if}
+{#if showMap}<svelte:component this={MapComponent} {exploration} location={game.location || game.oldLocation || 1} debug={debugMode} onclose={() => showMap = false} />{/if}
