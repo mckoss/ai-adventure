@@ -167,7 +167,7 @@ Inventory icons are interactive: tap food to eat, water to drink, or the lamp to
 
 Use the folded-paper **Map** button beneath the compass to see explored rooms and a pulsing current-room marker. Drag to pan, pinch or use +/− to zoom, **Fit map** to frame the explored area, and **Your location** to return to your room. The sepia paper map uses uniform circular nodes with one-word labels sized to fit; tap one for its full name and known routes. Enable the game's **Debug mode** before opening Map to see all 140 rooms and room IDs.
 
-Map routes prefer compass directions to synonyms and omit compass-letter labels. They leave cardinal ports and enter opposite ports; arrows indicate travel direction, not necessarily a reciprocal exit. Up/Down and other commands use separate ports. Short dashed exits stop before revealing unvisited rooms. Routes show possible travel, including conditional puzzle outcomes; crossings are not junctions. Exploration is included in autosaves, checkpoints, and exported saves. Older saves recover visited rooms, but their unrecorded travel must be explored again. Reduced-motion settings replace the location pulse with a steady highlight.
+Map routes prefer compass directions to synonyms and omit compass-letter labels. They leave the actual command ports. Reciprocal travel shares one connector attached to the command port at each end; two arrows appear only when both directions are known. One-way arrivals use the opposite bearing. Up/Down and other commands use separate ports. Short dashed exits stop before revealing unvisited rooms. Routes show possible travel, including conditional puzzle outcomes; crossings are not junctions. Exploration is included in autosaves, checkpoints, and exported saves. Older saves recover visited rooms, but their unrecorded travel must be explored again. Reduced-motion settings replace the location pulse with a steady highlight.
 
 
 Selecting a room highlights only its outgoing exits. Each command has a colored
@@ -181,14 +181,22 @@ synonyms share one command; commands with different conditions remain separate.
 Normal mode keeps untraveled outcomes anonymous.
 
 The layout is precomputed in `src/map-layout.json`, loaded when the map opens.
-Run `npm run map:optimize` after changing the travel graph or routing algorithm.
-The deterministic optimizer tries three seeded simulated-annealing searches with
-room moves and swaps, holding surface rooms 1–8 fixed. Its main objective is the
-sum of squared **routed polyline lengths**, plus penalties for wrong-side placement
-(×2), routing-grid crossings (×400), and shared grid segments (×144). The latter
-two are congestion proxies before separate command lanes are applied. Nodes keep
-at least 144 units between centers. The checked-in 300-step-per-seed result lowers
-the squared-length sum by 14.2% against the original greedy placement using the
-same router; this is a heuristic improvement, not a guaranteed global minimum.
-`MAP_STEPS` can increase the search budget; the generated report records metrics,
-seeds, and budget for comparison.
+Run `npm run map:route` to regenerate connections while retaining room placement.
+The router pairs reciprocal commands, reserves the most constrained port pairs
+first, and allocates exclusive horizontal/vertical tracks on six-unit channels.
+It tries a monotone staircase between port leads first. Required return loops
+preserve the command ports, with strong penalties for direction reversals and
+extra bends. Reciprocal paths share exactly the same geometry; unrelated routes
+can cross but cannot share channel segments. Port leads stay straight, including
+45-degree leads for diagonal commands. No fractional offsets are added afterward.
+
+When channels cannot fit, the generator widens room spacing in small increments.
+The report records actual lengths, bends, crossings, channel spacing, and the
+number of monotone versus return connectors. Historical placement metrics live
+separately under `report.placement`; `report.routing` describes the current lines.
+
+`npm run map:optimize` additionally runs seeded simulated annealing with room
+moves and swaps, holding surface rooms 1–8 fixed during the search. Its objective
+uses squared routed lengths plus penalties for wrong-side placement (×2),
+crossings (×400), and bends (×144). `MAP_STEPS` changes its search budget. This is
+a heuristic optimization, not a guarantee of a global minimum.

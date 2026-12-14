@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { caveEdges, roomIds, explore, restoreExploration, visibleMap, preferredEdge, routeLabel } from '../src/cave-graph';
 import { positions, port, routeEdge, routedEdge, layoutReport, NODE_RADIUS } from '../src/cave-layout';
 import { mapExits, mapRoutes, exitView } from '../src/map-exits';
-import { exitPort } from '../src/map-routing';
+import { exitPort, routeTerminals, ROUTE_STEP, compactPoints } from '../src/map-routing';
 import { mapRoomLabel } from '../src/map-labels';
 import { createGame, step, OBJECT as O } from '../src/engine';
 
@@ -48,8 +48,9 @@ it('places nonoverlapping rooms and routes edges outside node interiors with cor
     const first=points[0],second=points[1],last=points.at(-1)!,before=points.at(-2)!;
     expect(Math.sign(second.x-first.x)).toBe(edge.direction.dx);
     expect(Math.sign(second.y-first.y)).toBe(edge.direction.dy);
-    expect(Math.sign(last.x-before.x)).toBe(edge.direction.dx);
-    expect(Math.sign(last.y-before.y)).toBe(edge.direction.dy);
+    const target=routeTerminals(edge)[1];
+    expect(Math.sign(last.x-before.x)).toBe(-target.direction.x || 0);
+    expect(Math.sign(last.y-before.y)).toBe(-target.direction.y || 0);
     for(let i=1;i<points.length;i++) {
       const a=points[i-1],b=points[i];
       // Sample every lattice step, including diagonal endpoint leads.
@@ -96,16 +97,15 @@ it('does not merge distinct exit command tracks',()=>{
   }
 });
 
-it('ships an improved layout with accurate routed-length metrics and room clearance',()=>{
-  expect(layoutReport.stepsPerSeed).toBeGreaterThan(0);
-  expect(layoutReport.optimized.sumSquaredLengths).toBeLessThan(layoutReport.baseline.sumSquaredLengths);
+it('ships accurate routed-length metrics and room clearance',()=>{
+  expect(layoutReport.routing.spacing).toBe(ROUTE_STEP);
   let sum=0;
   for(const route of mapRoutes){
     const stored=routedEdge(route),points=stored.points;
     const length=points.slice(1).reduce((total,p,i)=>total+Math.hypot(p.x-points[i].x,p.y-points[i].y),0);
     expect(length).toBeCloseTo(stored.length,6);sum+=length**2;
   }
-  expect(sum).toBeCloseTo(layoutReport.optimized.sumSquaredLengths,3);
+  expect(sum).toBeCloseTo(layoutReport.routing.metrics.sumSquaredLengths,3);
   for(let i=0;i<roomIds.length;i++)for(let j=i+1;j<roomIds.length;j++){
     const a=positions[roomIds[i]],b=positions[roomIds[j]];
     expect(Math.hypot(a.x-b.x,a.y-b.y)).toBeGreaterThanOrEqual(144);
@@ -127,5 +127,64 @@ it('gives every distinct room command its own selectable port',()=>{
     const exits=mapExits.filter(e=>e.from===id);
     const ports=exits.map(e=>{const p=port(e);return `${p.x},${p.y}`;});
     expect(new Set(ports).size,`room ${id}`).toBe(exits.length);
+  }
+});
+
+
+it('shares reciprocal connectors at their real command ports without duplicate channel tracks',()=>{
+  const segments=new Map<string,string>();
+  const seen=new Set<string>();
+  for(const route of mapRoutes){
+    const stored=routedEdge(route);
+    if(stored.reciprocal){
+      const partner=routedEdge(mapRoutes.find(r=>r.key===stored.reciprocal)!);
+      expect(partner.connection).toBe(stored.connection);
+      expect(partner.points).toEqual([...stored.points].reverse());
+    }
+    if(seen.has(stored.connection))continue;
+    seen.add(stored.connection);
+    expect(stored.points).toEqual(compactPoints(stored.points));
+    const core=stored.channels,start=core[0],end=core.at(-1)!;
+    for(let i=1;i<core.length;i++){
+      const a=core[i-1],b=core[i];
+      expect(a.x===b.x || a.y===b.y).toBe(true);
+      for(const value of [a.x,a.y,b.x,b.y])expect(value%ROUTE_STEP || 0).toBe(0);
+      if(stored.monotone){
+        expect((b.x-a.x)*(end.x-start.x)).toBeGreaterThanOrEqual(0);
+        expect((b.y-a.y)*(end.y-start.y)).toBeGreaterThanOrEqual(0);
+        if(end.x===start.x)expect(b.x).toBe(a.x);
+        if(end.y===start.y)expect(b.y).toBe(a.y);
+      }
+      const count=(Math.abs(b.x-a.x)+Math.abs(b.y-a.y))/ROUTE_STEP;
+      for(let j=0;j<count;j++){
+        const p={x:a.x+(b.x-a.x)*j/count,y:a.y+(b.y-a.y)*j/count};
+        const q={x:a.x+(b.x-a.x)*(j+1)/count,y:a.y+(b.y-a.y)*(j+1)/count};
+        const ends=[`${p.x},${p.y}`,`${q.x},${q.y}`].sort().join(':');
+        expect(segments.get(ends),`${stored.connection} overlaps ${segments.get(ends)}`).toBeUndefined();
+        segments.set(ends,stored.connection);
+      }
+    }
+    for(let i=2;i<stored.points.length;i++){
+      const a=stored.points[i-2],b=stored.points[i-1],c=stored.points[i];
+      const cross=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
+      const dot=(b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y);
+      expect(Math.abs(cross)<1e-7 && dot<0,`${route.key} doubles back`).toBe(false);
+    }
+  }
+  expect(seen.size).toBe(layoutReport.routing.metrics.connections);
+});
+
+it('uses a clean channel for King west and retains the required north-going return loop',()=>{
+  const west=routedEdge(mapRoutes.find(r=>r.from===19&&r.exit==='19/44'&&r.to===30)!);
+  expect(west.monotone).toBe(true);
+  expect(west.channels.length).toBeLessThanOrEqual(4);
+  const east=routedEdge(mapRoutes.find(r=>r.exit==='19/43'&&r.to===15)!);
+  expect(east.monotone).toBe(true);
+  expect(east.channels.length).toBeLessThanOrEqual(4);
+  for(const [from,to] of [[1,5],[5,6],[6,1]]){
+    const route=mapRoutes.find(r=>r.from===from&&r.to===to&&r.exit===`${from}/45`)!;
+    const points=routedEdge(route).points;
+    expect(points[1].x).toBe(points[0].x);
+    expect(points[1].y).toBeLessThan(points[0].y);
   }
 });

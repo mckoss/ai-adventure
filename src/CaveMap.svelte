@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import type { Exploration } from './cave-graph';
-  import { exitView, mapExits, conditionText, type Outcome } from './map-exits';
+  import { exitView, mapExits, mapRoutes, conditionText, type Outcome } from './map-exits';
   import { positions, port, routeEdge, routedEdge, stubPath, stubEnd, NODE_RADIUS } from './cave-layout';
   import { mapRoomLabel } from './map-labels';
   import { roomTitle } from './room-titles';
@@ -24,7 +24,12 @@
   $: exits=view.exits.filter(e=>e.exit.from===selected);
   $: selectedData=exits.find(e=>e.exit.key===selectedExit);
   $: active=view.routes.filter(r=>r.from===selected && (!selectedExit || r.exit===selectedExit) && (selectedOutcome===null || r.to===selectedOutcome));
-  $: activeKeys=new Set(active.map(r=>r.key));
+  $: activeConnections=new Set(active.map(r=>routedEdge(r).connection));
+  $: visibleRouteKeys=new Set(view.routes.map(r=>r.key));
+  $: contextRoutes=[...new Map(view.routes.filter(r=>!activeConnections.has(routedEdge(r).connection)).map(r=>[routedEdge(r).connection,r])).values()];
+  const hasReturn=(route:Parameters<typeof routedEdge>[0])=>visibleRouteKeys.has(routedEdge(route).reciprocal??'');
+  const routesByKey=new Map(mapRoutes.map(route=>[route.key,route]));
+  const conditionalConnection=(route:Parameters<typeof routedEdge>[0])=>route.conditional || hasReturn(route) && routesByKey.get(routedEdge(route).reciprocal!)?.conditional;
   $: destinations=new Set(active.map(r=>r.to));
   $: outcomeRows=groupOutcomes(selectedData?.known??[]);
   const colors=['#865311','#286456','#355d82','#75476f','#9b4230','#576223','#873e59','#32676c'];
@@ -106,15 +111,15 @@
   <div class="map-canvas">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (This map implements keyboard panning and zoom.) -->
     <svg bind:this={svg} role="application" aria-label="Dungeon map. Drag to pan, pinch or use buttons to zoom." tabindex="0" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up}>
-      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker><marker id="map-arrow-return" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
-        {#each view.routes.filter(r=>!activeKeys.has(r.key)) as route (route.key)}
-          <path class="route context-route" class:conditional={route.conditional} d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} />
+        {#each contextRoutes as route (route.key)}
+          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} />
         {/each}
         {#each active as route (route.key)}
           <g data-exit={route.exit} data-to={route.to} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
-            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} data-from={route.from} data-to={route.to} />
+            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
         {/each}
         {#each view.exits.filter(e=>e.unexplored) as item (item.exit.key)}
@@ -168,7 +173,7 @@
       </ul>
     {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
   </section>
-  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
+  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Two arrows: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
 
 <style>

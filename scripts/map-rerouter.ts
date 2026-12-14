@@ -1,0 +1,10 @@
+import { writeFileSync } from 'node:fs';
+import layout from '../src/map-layout.json';
+import { fitChannelLayout, routingAlgorithm, ROUTE_STEP } from '../src/map-routing';
+const {positions,expansion,evaluation}=fitChannelLayout(layout.positions);
+const previous=layout.report as Record<string,unknown>;
+const {routing:oldRouting,...oldPlacement}=previous;
+const placement=previous.placement??oldPlacement;
+const routing={algorithm:routingAlgorithm,spacing:ROUTE_STEP,expansion,metrics:evaluation.metrics};
+writeFileSync('src/map-layout.json',JSON.stringify({positions,routes:Object.fromEntries(evaluation.routes.map(r=>[r.key,r])),report:{placement,routing}},null,2)+'\n');
+console.log(JSON.stringify(routing));
