@@ -201,3 +201,34 @@ test('unused magic words stay masked in normal maps, including labels and detail
   expect(await dialog.innerHTML()).not.toMatch(/PLUGH|PLOVER/);
   await page.screenshot({path:'/tmp/cave-map-secret-words.png'});
 });
+
+test('traveled routes stay prominent across selections, debug mode, and reload',async({page})=>{
+  await page.setViewportSize({width:412,height:800});await page.goto('./');
+  await command(page,'east');await command(page,'west');await command(page,'south');
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  const dialog=map(page);
+  await expect(dialog.locator('.route.traveled')).toHaveCount(2);
+  await dialog.locator('[data-room="3"]').focus();await page.keyboard.press('Enter');
+  const history=dialog.locator('.context-route.traveled');
+  await expect(history).toHaveCount(1);
+  await expect(history).toHaveAttribute('data-route','1/46>4');
+  await expect(history).toHaveCSS('opacity','0.9');
+  await dialog.locator('[data-trace="3/44>1"]').focus();await page.keyboard.press('Enter');
+  await expect(dialog.locator('.route.traveled')).toHaveCount(2);
+  await expect(history).toHaveCSS('opacity','0.9');
+  await expect(dialog.locator('.map-legend')).toContainText('Dark tracks: traveled');
+  await page.screenshot({path:'/tmp/cave-map-traveled-normal.png'});
+  await page.getByRole('button',{name:'Close map'}).click();
+  await page.getByRole('checkbox',{name:'Debug mode'}).check();
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  await expect(dialog.locator('.room-node')).toHaveCount(140);
+  await expect(dialog.locator('.route.traveled')).toHaveCount(2);
+  await expect(dialog.locator('.context-route.traveled').first()).toHaveCSS('opacity','0.9');
+  await expect(dialog.locator('.context-route:not(.traveled)').first()).toHaveCSS('opacity','0.12');
+  await page.screenshot({path:'/tmp/cave-map-traveled-debug.png'});
+  await page.getByRole('button',{name:'Close map'}).click();
+  await page.getByRole('checkbox',{name:'Debug mode'}).uncheck();await page.reload();
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  await expect(dialog.locator('.room-node')).toHaveCount(3);
+  await expect(dialog.locator('.route.traveled')).toHaveCount(2);
+});
