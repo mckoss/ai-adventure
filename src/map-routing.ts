@@ -4,9 +4,11 @@ export type Point = { x: number; y: number };
 export type Positions = Record<number, Point>;
 export const NODE_RADIUS = 48, ROUTE_STEP = 6;
 const LEAD = 60, CLEARANCE = 8;
+// Room-local fan-out is bounded; it cannot conceal a detour through the map.
+export const ESCAPE_RADIUS = 120;
 export type Routed = {
   key: string; connection: string; reciprocal?: string;
-  points: Point[]; channels: Point[]; path: string; length: number; monotone: boolean;
+  points: Point[]; sourceEscape: Point[]; targetEscape: Point[]; channels: Point[]; path: string; length: number; monotone: boolean;
 };
 const gridKey = (p: Point) => `${p.x},${p.y}`;
 const segmentKey = (a: Point, b: Point) => a.x < b.x || a.x === b.x && a.y < b.y
@@ -75,7 +77,7 @@ export function compactPoints(raw: Point[]): Point[] {
   return points;
 }
 const pathOf = (points: Point[]) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
-type Search = Point & { g: number; f: number; heading: number; lastX: number; lastY: number; previous?: Search };
+type Search = Point & { g: number; f: number; heading: number; phase: number; moved: boolean; previous?: Search };
 class Heap {
   values: Search[] = [];
   push(item: Search) { let i = this.values.length; this.values.push(item); while (i) { const parent = (i - 1) >> 1; if (this.values[parent].f <= item.f) break; this.values[i] = this.values[parent]; i = parent; } this.values[i] = item; }
@@ -104,54 +106,48 @@ export function createRouter(positions: Positions) {
     const route = connection.forward, [source, target] = routeTerminals(route);
     const start = lead(positions, source), end = lead(positions, target);
     const distance = (p: Point) => Math.abs(p.x - end.x) + Math.abs(p.y - end.y);
-    const stateKey=(p:Search)=>`${gridKey(p)}:${p.heading}:${p.lastX},${p.lastY}`;
-    const reversalCost=200;
-    const remainingReversals=(p:Point,lastX:number,lastY:number)=>{
-      let count=0;
-      for(const [last,delta,arrival] of [[lastX,Math.sign(end.x-p.x),-target.direction.x],[lastY,Math.sign(end.y-p.y),-target.direction.y]]){
-        if(last && delta && last!==delta)count++;
-        const next=delta||last;if(next && arrival && next!==arrival)count++;
-      }
-      return count*reversalCost;
-    };
-    function search(monotone: boolean): Point[] | undefined {
+    // Phases are source escape, monotone channel, then target approach.
+    // Transitions only go forward, so a channel can never escape and re-enter.
+    const centers = [positions[source.room], positions[target.room]].map(p => ({x:p.x/ROUTE_STEP,y:p.y/ROUTE_STEP}));
+    const local = (p:Point, which:number) => Math.hypot(p.x-centers[which].x,p.y-centers[which].y)<=ESCAPE_RADIUS/ROUTE_STEP;
+    const stateKey=(p:Search)=>`${gridKey(p)}:${p.heading}:${p.phase}:${p.moved}`;
+    function search(): Search[] | undefined {
       const open = new Heap(), seen = new Map<string, number>();
-      open.push({ ...start, g: 0, f: distance(start)+remainingReversals(start,source.direction.x,source.direction.y), heading: -1, lastX:source.direction.x, lastY:source.direction.y });
+      const enqueue=(next:Search)=>{const key=stateKey(next);if(next.g >= (seen.get(key)??Infinity))return;seen.set(key,next.g);open.push(next);};
+      enqueue({...start,g:0,f:distance(start),heading:-1,phase:0,moved:false});
       let iterations = 0;
       while (open.values.length && iterations++ < 500000) {
         const current = open.pop();
         if ((seen.get(stateKey(current)) ?? Infinity) < current.g) continue;
-        if (current.x === end.x && current.y === end.y) {
-          const path: Point[] = []; for (let p: Search | undefined = current; p; p = p.previous) path.push({ x: p.x, y: p.y });
+        if (current.phase===2 && current.x === end.x && current.y === end.y) {
+          const path: Search[] = []; for (let p: Search | undefined = current; p; p = p.previous) path.push(p);
           return path.reverse();
         }
+        if(current.phase===0 || current.phase===1 && current.moved && local(current,1))
+          enqueue({...current,phase:current.phase+1,previous:current});
         for (let heading = 0; heading < moves.length; heading++) {
           const d = moves[heading], p = { x: current.x + d.x, y: current.y + d.y };
           if (current.heading >= 0 && (heading + 2) % 4 === current.heading) continue;
           if (current.heading < 0 && opposite(d, source.direction)) continue;
           if (p.x === end.x && p.y === end.y && opposite(d, { x: -target.direction.x, y: -target.direction.y })) continue;
-          if (monotone && distance(p) > distance(current)) continue;
+          if(current.phase===0 && !local(p,0) || current.phase===2 && !local(p,1))continue;
+          // Main channels approach the target independently on each axis.
+          // Moving away from the source also makes the same guarantee in reverse.
+          if(current.phase===1 && (['x','y'] as const).some(axis =>
+            Math.abs(p[axis]-centers[1][axis])>Math.abs(current[axis]-centers[1][axis]) ||
+            Math.abs(p[axis]-centers[0][axis])<Math.abs(current[axis]-centers[0][axis])))continue;
           if (p.x < bounds.left || p.x > bounds.right || p.y < bounds.top || p.y > bounds.bottom || blocked.has(gridKey(p))) continue;
           if (reserved.has(gridKey(p)) && !reserved.get(gridKey(p))!.has(connection.key)) continue;
-          const segment = segmentKey(current, p);
-          if (used.has(segment)) continue;
+          if (used.has(segmentKey(current, p))) continue;
           const turning = current.heading >= 0 && current.heading !== heading;
-          // Prefer few bends; moving away is considered only if a monotone
-          // channel is impossible. Never add bends just to dodge a crossing.
-          const lastX=d.x||current.lastX,lastY=d.y||current.lastY;
-          const reversals=Number(!!d.x && !!current.lastX && d.x!==current.lastX)+Number(!!d.y && !!current.lastY && d.y!==current.lastY);
-          const atEnd=p.x===end.x && p.y===end.y;
-          const g = current.g + 1 + (turning ? 30 : 0) + reversals*reversalCost + (atEnd?remainingReversals(p,lastX,lastY):0);
-          const next={...p,g,f:g+distance(p)+(atEnd?0:remainingReversals(p,lastX,lastY)),heading,lastX,lastY,previous:current};
-          const key = stateKey(next);
-          if (g >= (seen.get(key) ?? Infinity)) continue;
-          seen.set(key, g); open.push(next);
+          const g = current.g + 1 + (turning ? 30 : 0) + (current.phase===1 ? 0 : 2);
+          enqueue({...p,g,f:g+distance(p),heading,phase:current.phase,moved:current.moved||current.phase===1,previous:current});
         }
       }
     }
-    let grid = search(true), monotone = !!grid;
-    grid ??= search(false);
-    if (!grid) throw new ChannelCapacityError(`No free routing channel for ${connection.key}`);
+    const states=search(), monotone=true;
+    if (!states) throw new ChannelCapacityError(`No free monotone routing channel for ${connection.key}`);
+    const grid=states.filter((p,i)=>!i || p.x!==states[i-1].x || p.y!==states[i-1].y);
     if (monotone) monotoneConnections++;
     for (let i = 1; i < grid.length; i++) {
       used.set(segmentKey(grid[i - 1], grid[i]), connection.key);
@@ -159,14 +155,17 @@ export function createRouter(positions: Positions) {
       if (at.has(1 - axis) && i < grid.length - 1) crossings++;
       at.add(axis); axes.set(gridKey(grid[i]), at);
     }
-    const channels = compactPoints(grid.map(p => ({ x: p.x * ROUTE_STEP, y: p.y * ROUTE_STEP })));
-    bends += Math.max(0, channels.length - 2);
-    const points = compactPoints([terminalPort(positions, source), ...channels, terminalPort(positions, target)]);
+    const scaled=(p:Point)=>({x:p.x*ROUTE_STEP,y:p.y*ROUTE_STEP});
+    const channels = compactPoints(states.filter(p=>p.phase===1).map(scaled));
+    const sourceEscape=compactPoints([terminalPort(positions,source),...states.filter(p=>p.phase===0).map(scaled)]);
+    const targetEscape=compactPoints([...states.filter(p=>p.phase===2).map(scaled),terminalPort(positions,target)]);
+    const points = compactPoints([...sourceEscape, ...channels, ...targetEscape]);
+    bends += Math.max(0, points.length - 2);
     const length = points.slice(1).reduce((total, p, i) => total + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
-    cache.set(route.key, { key: route.key, connection: connection.key, reciprocal: connection.reverse?.key, points, channels, path: pathOf(points), length, monotone });
+    cache.set(route.key, { key: route.key, connection: connection.key, reciprocal: connection.reverse?.key, points, sourceEscape, targetEscape, channels, path: pathOf(points), length, monotone });
     if (connection.reverse) {
       const reversePoints = [...points].reverse();
-      cache.set(connection.reverse.key, { key: connection.reverse.key, connection: connection.key, reciprocal: route.key, points: reversePoints, channels: [...channels].reverse(), path: pathOf(reversePoints), length, monotone });
+      cache.set(connection.reverse.key, { key: connection.reverse.key, connection: connection.key, reciprocal: route.key, points: reversePoints, sourceEscape: [...targetEscape].reverse(), targetEscape: [...sourceEscape].reverse(), channels: [...channels].reverse(), path: pathOf(reversePoints), length, monotone });
     }
   }
   // Reserve the most constrained port pairs first, then shorter connections.
@@ -211,4 +210,4 @@ export function fitChannelLayout(original: Positions) {
   }
   throw failure;
 }
-export const routingAlgorithm = 'Uniform channels; monotone-first minimum-bend routing; shared reciprocal connectors';
+export const routingAlgorithm = 'Uniform channels; bounded port escapes; strictly monotone channels; shared reciprocal connectors';

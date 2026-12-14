@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { caveEdges, roomIds, explore, restoreExploration, visibleMap, preferredEdge, routeLabel } from '../src/cave-graph';
 import { positions, port, routeEdge, routedEdge, layoutReport, NODE_RADIUS } from '../src/cave-layout';
 import { mapExits, mapRoutes, exitView } from '../src/map-exits';
-import { exitPort, routeTerminals, ROUTE_STEP, compactPoints } from '../src/map-routing';
+import { exitPort, routeTerminals, ROUTE_STEP, ESCAPE_RADIUS, compactPoints } from '../src/map-routing';
 import { mapRoomLabel } from '../src/map-labels';
 import { createGame, step, OBJECT as O } from '../src/engine';
 
@@ -141,6 +141,15 @@ it('shares reciprocal connectors at their real command ports without duplicate c
       expect(partner.connection).toBe(stored.connection);
       expect(partner.points).toEqual([...stored.points].reverse());
     }
+    expect(stored.monotone).toBe(true);
+    const target=positions[route.to],source=positions[route.from];
+    expect(stored.channels.length).toBeGreaterThanOrEqual(2);
+    expect(stored.sourceEscape.at(-1)).toEqual(stored.channels[0]);
+    expect(stored.targetEscape[0]).toEqual(stored.channels.at(-1));
+    for(const [escape,center] of [[stored.sourceEscape,source],[stored.targetEscape,target]] as const)
+      for(const p of escape)expect(Math.hypot(p.x-center.x,p.y-center.y)).toBeLessThanOrEqual(ESCAPE_RADIUS+1e-6);
+    for(let i=1;i<stored.channels.length;i++)for(const axis of ['x','y'] as const)
+      expect(Math.abs(stored.channels[i][axis]-target[axis])).toBeLessThanOrEqual(Math.abs(stored.channels[i-1][axis]-target[axis]));
     if(seen.has(stored.connection))continue;
     seen.add(stored.connection);
     expect(stored.points).toEqual(compactPoints(stored.points));
