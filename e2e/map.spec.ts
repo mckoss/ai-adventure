@@ -3,7 +3,10 @@ const map=(page:Page)=>page.getByRole('dialog',{name:'Cave map',exact:true});
 async function command(page:Page,text:string){await page.getByRole('textbox',{name:'Your command',exact:true}).fill(text);await page.getByRole('button',{name:'Submit command'}).click();}
 test('map reveals only visited rooms, retains exploration and highlights the current room',async({page})=>{
   await page.setViewportSize({width:412,height:800});await page.goto('./');
-  await page.getByRole('button',{name:'Map',exact:true}).click();
+  const mapButton=page.getByRole('navigation',{name:'Movement compass'}).getByRole('button',{name:'Map',exact:true});
+  await expect(mapButton.locator('svg')).toBeVisible();
+  const target=(await mapButton.boundingBox())!;expect(target.width).toBeGreaterThanOrEqual(44);expect(target.height).toBeGreaterThanOrEqual(44);
+  await mapButton.click();
   await expect(map(page).locator('.room-node')).toHaveCount(1);
   await expect(map(page).locator('.current')).toHaveAttribute('data-room','1');
   await expect(map(page).locator('.exit-stub').first()).toBeVisible();
@@ -34,6 +37,16 @@ test('debug map shows all rooms, supports selection, pan, zoom and reduced motio
   await expect(map(page).locator('circle.room-box')).toHaveCount(140);
   const labels=await map(page).locator('.room-label').allTextContents();
   expect(labels.every(label=>/^[A-Za-z0-9]+$/.test(label))).toBe(true);
+  await page.evaluate(()=>document.fonts.ready);
+  const labelSizes=await map(page).locator('.room-label').evaluateAll(nodes=>nodes.map(node=>{
+    const box=(node as SVGTextElement).getBBox();
+    const radius=Number(node.parentElement!.querySelector('.room-box')!.getAttribute('r'));
+    return {text:node.textContent,size:parseFloat(getComputedStyle(node).fontSize),radius,
+      fits:Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)))<radius-4};
+  }));
+  expect(labelSizes.every(label=>label.fits)).toBe(true);
+  expect(new Set(labelSizes.map(label=>label.radius)).size).toBe(1);
+  expect(labelSizes.find(label=>label.text==='King')!.size).toBeGreaterThan(labelSizes.find(label=>label.text==='Repository')!.size);
   const exitLabels=await map(page).locator('.exit-label').allTextContents();
   expect(exitLabels.some(label=>/^(N|S|E|W|NE|NW|SE|SW)(?:\s|$)/.test(label))).toBe(false);
   await expect(map(page).getByRole('region',{name:'Selected room'})).not.toContainText('ENTER');

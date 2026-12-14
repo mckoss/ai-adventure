@@ -3,6 +3,7 @@
   export let location: number;
   export let paused = false;
   export let ended = false;
+  export let onmap: () => void;
   export let onmove: (command: string) => void;
   let expanded = false;
   const bearings = [
@@ -63,6 +64,10 @@
       </div>
     {/if}
   </div>
+  <button class="map-button" type="button" onclick={onmap} aria-label="Map" title="Open cave map">
+    <svg viewBox="0 0 32 28" aria-hidden="true"><path class="paper" d="M2 5 11 2 21 6 30 3v20l-9 3-10-4-9 3Z"/><path d="M11 2v20M21 6v20"/><path class="trail" d="m6 16 8-6 4 7 8-5"/><circle cx="26" cy="12" r="2"/></svg>
+    <span>Map</span>
+  </button>
   <div class="instrument-note">{ended ? 'EXPEDITION COMPLETE' : paused ? 'ANSWER YES / NO · BEARINGS SHOWN' : 'TAP A LIT BEARING · OBSTACLES APPLY'}</div>
 </nav>
 
@@ -94,6 +99,10 @@
   .vertical button span { font-size:25px; line-height:1.1 }
   .vertical button:disabled { opacity:.3; cursor:default }
   .vertical button:hover:enabled { background:#af9c6138 }
+  .map-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; margin:4px 0; padding:4px 10px; color:#49351f; background:linear-gradient(135deg,#efddba,#cfb27d); border:1px solid #c6aa72; border-radius:4px; box-shadow:inset 0 0 0 2px #f4e4c63b,0 1px 3px #0005; font:600 12px var(--mono,monospace); cursor:pointer; touch-action:manipulation }
+  .map-button svg { width:30px; height:26px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linejoin:round; stroke-linecap:round }
+  .map-button .paper { fill:#efddba }.map-button .trail { stroke-dasharray:2 3 }.map-button circle { fill:#8a4b2e }
+  .map-button:hover { background:#f3e3c4; color:#302311 }.map-button:focus-visible { outline:2px solid #ffe2a0; outline-offset:3px }
   .instrument-note { font-size:8px; text-align:center; letter-spacing:.04em; color:#a9b095; line-height:1.5 }
   @media(max-width:760px) {
     .navigation-instrument { width:104px; padding:4px; background:#101b17b8; border-color:#b7a16c88; backdrop-filter:blur(3px); box-shadow:0 2px 8px #0005 }
