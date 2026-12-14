@@ -386,9 +386,10 @@ test('mobile object controls preserve pickup restrictions, distant objects, and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('Classic 1977 links to the historical overview and returns to the saved game', async ({ page, context }) => {
+test('history and version changelog work offline and return to the saved game', async ({ page, context }) => {
   await begin(page);
   await command(page, 'east');
+  const version=await page.locator('.version').innerText();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.getByRole('link', { name: 'Classic Adventure (Colossal Cave - 1977)', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
@@ -399,6 +400,13 @@ test('Classic 1977 links to the historical overview and returns to the saved gam
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
+  await page.getByRole('link', { name: 'App changelog — changes by version' }).click();
+  await expect(page.getByRole('heading', { name: 'App changelog', exact:true })).toBeVisible();
+  await expect(page.locator('.current')).toContainText(version);
+  await expect(page.locator('[id="v0.1.0"]')).toContainText('Playable classic Adventure');
+  await expect(page.locator('[id="v0.17.0"]')).toContainText('Room exits and route details');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'App changelog', exact:true })).toBeVisible();
   await page.getByRole('link', { name: 'Return to the game', exact: false }).click();
   await expect(page.locator('.statusbar')).toContainText('Location 3');
 });

@@ -12,7 +12,7 @@ export default defineConfig({
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/API-TOKEN'] },
   },
   base: "/ai-adventure/",
-  build: { rollupOptions: { input: { game: 'index.html', history: 'history.html' } } },
+  build: { rollupOptions: { input: { game: 'index.html', history: 'history.html', changelog: 'changelog.html' } } },
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     svelte(),
