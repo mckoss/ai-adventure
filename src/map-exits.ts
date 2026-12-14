@@ -1,12 +1,19 @@
 import { gameData } from './data';
-import { caveEdges, directions, motionName, roomIds, type Direction, type Exploration } from './cave-graph';
+import { caveEdges, directions, motionName, roomIds, secretMotions, type Direction, type Exploration } from './cave-graph';
 export type Guard={condition:number;pass:boolean};
 export type Outcome={to:number;guards:Guard[];via:number[];message?:number;note?:string;restricted?:boolean};
 export type MapExit={key:string;from:number;motion:number;aliases:number[];command:string;direction:Direction;special:boolean;outcomes:Outcome[]};
 export type MapRoute={key:string;exit:string;from:number;to:number;direction:Direction;special:boolean;conditional:boolean};
 const knownRooms=new Set(roomIds);
-const names:Record<number,string>={1:'Automatic',29:'Up',30:'Down',43:'East',44:'West',45:'North',46:'South',47:'Northeast',48:'Southeast',49:'Southwest',50:'Northwest',63:'Depression',64:'Entrance',66:'Secret',71:'Plover'};
+const names:Record<number,string>={1:'Automatic',4:'Upstream',5:'Downstream',29:'Up',30:'Down',43:'East',44:'West',45:'North',46:'South',47:'Northeast',48:'Southeast',49:'Southwest',50:'Northwest',63:'Depression',64:'Entrance',66:'Secret',71:'Plover'};
 export const commandName=(motion:number)=>names[motion] ?? motionName(motion);
+/** A used word is known globally, but visiting its destination alone reveals nothing. */
+export function mapCommandLabel(exit:MapExit,exploration:Exploration,debug:boolean){
+  if(debug || !secretMotions.has(exit.motion))return exit.command;
+  const used=exploration.usedSecretWords?.includes(exit.motion) || caveEdges.some(edge=>exploration.traveled.includes(edge.key) && edge.motions.includes(exit.motion));
+  return used?exit.command:'<secret word>';
+}
+
 
 // A failed property check constrains subsequent checks of that same property.
 // Random checks are fresh rolls, so their truth values must not be memoized.

@@ -139,7 +139,7 @@
     command = '';
     notice = '';
     const result = step(game, text);
-    exploration = explore(exploration, result.movements, result.state);
+    exploration = explore(exploration, result.movements, result.state, text);
     game = result.state;
     entries = [...entries, { kind: 'command', text }, ...result.output.map((text, i) => ({
       kind: 'story' as const, text,

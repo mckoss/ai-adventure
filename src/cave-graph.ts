@@ -61,16 +61,21 @@ export function routeLabel(edge:CaveEdge) {
   const expanded:Record<string,string>={DEPRE:'Depression',PLOVE:'Plover',ACROS:'Across',ENTRA:'Entrance',CANYO:'Canyon',FORWA:'Forward',UPSTR:'Upstream',DOWNS:'Downstream'};
   return preferred.special ? expanded[name] ?? name : '';
 }
-export type Exploration = { version:1; visited:number[]; traveled:string[] };
+export const secretMotions = new Set([62,65,71]);
+export type Exploration = { version:1; visited:number[]; traveled:string[]; usedSecretWords?:number[] };
+function savedSecretWords(words:unknown){
+  const valid=Array.isArray(words)?[...new Set(words.filter((word):word is number=>typeof word==='number' && secretMotions.has(word)))]:[];
+  return valid.length?{usedSecretWords:valid}:{};
+}
 export function restoreExploration(value:unknown, game:GameState):Exploration {
   const data=value as Partial<Exploration> | undefined;
   const valid=data?.version===1 && Array.isArray(data.visited) && Array.isArray(data.traveled);
   const visited=valid ? data.visited! : roomIds.filter(id=>game.visits[id]>0);
   const known=new Set(caveEdges.map(e=>e.key));
   return {version:1, visited:[...new Set([...visited.filter(id=>rooms.has(id)),game.location].filter(id=>rooms.has(id)))],
-    traveled:valid ? [...new Set(data.traveled!.filter(key=>known.has(key)))] : []};
+    traveled:valid ? [...new Set(data.traveled!.filter(key=>known.has(key)))] : [], ...savedSecretWords(valid?data.usedSecretWords:undefined)};
 }
-export function explore(previous:Exploration, movements:Movement[], game:GameState):Exploration {
+export function explore(previous:Exploration, movements:Movement[], game:GameState, command=""):Exploration {
   const visited=new Set(previous.visited), traveled=new Set(previous.traveled);
   for (const move of movements) {
     if(rooms.has(move.from)) visited.add(move.from);
@@ -78,7 +83,10 @@ export function explore(previous:Exploration, movements:Movement[], game:GameSta
     for (const edge of caveEdges) if(edge.from===move.from && edge.to===move.to && edge.motions.includes(move.motion)) traveled.add(edge.key);
   }
   if(rooms.has(game.location)) visited.add(game.location);
-  return {version:1,visited:[...visited],traveled:[...traveled]};
+  const words=command.trim().toUpperCase().split(/\s+/).map(word=>word.slice(0,5));
+  const keyword=words[0]==='SAY'?words[1]:words[0];
+  const used=[...(previous.usedSecretWords??[]),...(gameData.vocabulary[keyword]??[]).filter(motion=>secretMotions.has(motion)),...movements.map(move=>move.motion).filter(motion=>secretMotions.has(motion))];
+  return {version:1,visited:[...visited],traveled:[...traveled],...savedSecretWords(used)};
 }
 export function visibleMap(exploration:Exploration, debug:boolean, current:number) {
   const visible=new Set(debug ? roomIds : [...exploration.visited,current].filter(id=>rooms.has(id)));

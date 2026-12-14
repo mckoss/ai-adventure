@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import type { Exploration } from './cave-graph';
-  import { exitView, mapExits, mapRoutes, conditionText, type Outcome } from './map-exits';
+  import { exitView, mapExits, mapRoutes, conditionText, mapCommandLabel, type Outcome } from './map-exits';
   import { positions, port, routeEdge, routedEdge, stubPath, stubEnd, NODE_RADIUS } from './cave-layout';
   import { mapRoomLabel, mapLabelLines } from './map-labels';
   import { roomTitle } from './room-titles';
@@ -21,6 +21,7 @@
   let pressedExit:string|undefined;
   let pressedOutcome:number|undefined;
   const pointers=new Map<number,{x:number;y:number}>();
+  $: commandLabels=new Map(mapExits.map(exit=>[exit.key,mapCommandLabel(exit,exploration,debug)]));
   $: view=exitView(exploration,debug,location);
   $: exits=view.exits.filter(e=>e.exit.from===selected);
   $: selectedData=exits.find(e=>e.exit.key===selectedExit);
@@ -133,13 +134,13 @@
       <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each contextRoutes as route (route.key)}
-          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+exitsByKey.get(route.exit)!.command+' from '+destinationName(route.from)+' to '+destinationName(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
+          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+commandLabels.get(route.exit)+' from '+destinationName(route.from)+' to '+destinationName(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
             <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} />
           </g>
         {/each}
         {#each active as route (route.key)}
-          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
+          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+commandLabels.get(route.exit)+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
             <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
@@ -169,8 +170,8 @@
         {/each}
         {#each exits as item (item.exit.key)}
           {@const p=port(item.exit)}
-          <g class="exit-port" class:muted={!!selectedExit && selectedExit!==item.exit.key} data-exit={item.exit.key} role="button" tabindex="0" aria-label={'Select '+item.exit.command+' exit'} aria-pressed={selectedExit===item.exit.key} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(item.exit.key);}}}>
-            <title>{item.exit.command}</title>
+          <g class="exit-port" class:muted={!!selectedExit && selectedExit!==item.exit.key} data-exit={item.exit.key} role="button" tabindex="0" aria-label={'Select '+commandLabels.get(item.exit.key)+' exit'} aria-pressed={selectedExit===item.exit.key} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(item.exit.key);}}}>
+            <title>{commandLabels.get(item.exit.key)}</title>
             <circle class="port-hit" cx={p.x} cy={p.y} r="13" />
             <circle class="port-dot" cx={p.x} cy={p.y} r="5" style:fill={color(item.exit.key)} />
           </g>
@@ -184,24 +185,24 @@
     {#if selectedRoute}
       <section class="trace-details" aria-label="Selected route">
         <p class="route-directionality"><strong>{returnRoute?'Bidirectional':debug?'One-way':'One-way in explored map'}</strong></p>
-        <p><strong>Command:</strong> {exitsByKey.get(selectedRoute.exit)!.command} · #{selectedRoute.from} → #{selectedRoute.to}</p>
+        <p><strong>Command:</strong> {commandLabels.get(selectedRoute.exit)} · #{selectedRoute.from} → #{selectedRoute.to}</p>
         <p><strong>Conditions:</strong> {routeConditions(selectedRoute)}</p>
         {#if returnRoute}
-          <p><strong>Return command:</strong> {exitsByKey.get(returnRoute.exit)!.command} · #{returnRoute.from} → #{returnRoute.to}</p>
+          <p><strong>Return command:</strong> {commandLabels.get(returnRoute.exit)} · #{returnRoute.from} → #{returnRoute.to}</p>
           <p><strong>Return conditions:</strong> {routeConditions(returnRoute)}</p>
         {/if}
       </section>
     {/if}
     <div class="exit-choices" aria-label="Room exits">
       {#each exits as item}
-        <button class:chosen={selectedExit===item.exit.key} style:--exit-color={color(item.exit.key)} aria-label={'Select '+item.exit.command+' exit'} aria-pressed={selectedExit===item.exit.key} onclick={()=>chooseExit(item.exit.key)} title={item.exit.command}>
-          <strong>{item.exit.command}</strong><span class="exit-destinations">{exitDestinations(item)}</span>
+        <button class:chosen={selectedExit===item.exit.key} style:--exit-color={color(item.exit.key)} aria-label={'Select '+commandLabels.get(item.exit.key)+' exit'} aria-pressed={selectedExit===item.exit.key} onclick={()=>chooseExit(item.exit.key)} title={commandLabels.get(item.exit.key)}>
+          <strong>{commandLabels.get(item.exit.key)}</strong><span class="exit-destinations">{exitDestinations(item)}</span>
         </button>
       {/each}
       {#if selectedExit}<button onclick={()=>{selectedExit=null;selectedOutcome=null;}}>All exits</button>{/if}
     </div>
     {#if selectedData}
-      <p class="selected-command"><strong>{selectedData.exit.command}</strong>{selectedData.exit.outcomes.length>1?' · Conditional outcomes':''}</p>
+      <p class="selected-command"><strong>{commandLabels.get(selectedData.exit.key)}</strong>{selectedData.exit.outcomes.length>1?' · Conditional outcomes':''}</p>
       <ul class="outcomes">
         {#each outcomeRows as outcome}
           <li><button onclick={()=>chooseExit(selectedData!.exit.key,outcome.to)} aria-label={'Trace '+(outcome.to===selected?'blocked outcome':label(outcome.to))}>{outcome.to===selected?'Blocked / returns here':destinationName(outcome.to)}</button><span>{outcome.conditions.join(' OR ')}{outcome.notes.length?' · '+outcome.notes.join(' '):''}</span></li>
