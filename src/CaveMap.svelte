@@ -35,7 +35,7 @@
   const colors=['#865311','#286456','#355d82','#75476f','#9b4230','#576223','#873e59','#32676c'];
   // Measure the rendered font so short names can grow without stretching letters
   // or changing the uniform node diameter. Refit after web fonts become available.
-  function fitLabel(node:SVGTextElement, text:string) {
+  function fitLabel(node:SVGTextElement, options:{text:string;scale:number}) {
     let disposed=false;
     const fit=()=>{
       if(disposed)return;
@@ -52,7 +52,7 @@
       }
     };
     fit();void document.fonts.ready.then(fit);
-    return {update(next:string){if(next!==text){text=next;queueMicrotask(fit);}},destroy(){disposed=true;}};
+    return {update(){queueMicrotask(fit);},destroy(){disposed=true;}};
   }
   function color(key:string){return colors[Math.max(0,exits.findIndex(e=>e.exit.key===key))%colors.length];}
   function groupOutcomes(outcomes:Outcome[]){
@@ -141,7 +141,7 @@
             <title>{label(id)}{id===location?' — You are here':''}</title>
             {#if id===location}<circle class="location-halo" r={NODE_RADIUS+6} />{/if}
             <circle class="room-box" r={NODE_RADIUS} />
-            <text class="room-label" use:fitLabel={mapRoomLabel(id,debug)} text-anchor="middle" dominant-baseline="central" y="0">{mapRoomLabel(id,debug)}</text>
+            <text class="room-label" use:fitLabel={{text:mapRoomLabel(id,debug),scale}} text-anchor="middle" dominant-baseline="central" y="0">{mapRoomLabel(id,debug)}</text>
             {#if debug}<text class="room-id" text-anchor="middle" x="0" y={-NODE_RADIUS+18}>{id}</text>{/if}
             {#if id===location}<circle cx="0" cy={NODE_RADIUS-13} r="3" class="you-dot" />{/if}
           </g>
