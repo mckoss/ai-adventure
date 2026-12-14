@@ -22,10 +22,10 @@ export default defineConfig({
     artBacklog(true),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "icon-192.png", "icon-512.png"],
+      includeAssets: ["icon-192.png", "icon-512.png"],
       manifest: {
-        name: "AI Adventure — Colossal Cave",
-        short_name: "Adventure",
+        name: "Classic Adventure (Colossal Cave - 1977)",
+        short_name: "Classic Adventure",
         description:
           "Explore the original Colossal Cave in a classic text adventure.",
         theme_color: "#101b1a",
@@ -39,7 +39,7 @@ export default defineConfig({
             src: "icon-512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable",
+            purpose: "any",
           },
         ],
       },

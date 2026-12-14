@@ -1,4 +1,4 @@
-# AI Adventure
+# Classic Adventure (Colossal Cave - 1977)
 
 Play the classic 1977 Crowther/Woods **Colossal Cave Adventure** in a browser:
 [Start exploring](https://mckoss.com/ai-adventure/).
@@ -162,3 +162,5 @@ variants such as `lit` or `vine`). `room` and `state` retain review context.
 Room background requests stay in `art-backlog/<scene>.json`. Both queues are
 local Vite features; saved requests wait until image work is requested.
 Use `npm run test:review` for the local review browser checks.
+
+Inventory icons are interactive: tap food to eat, water to drink, or the lamp to toggle it. Other items open an action chooser; opening or canceling the chooser does not spend a turn. Typed commands remain available for every item. The app icon is a transparent cutout of the well house in room 1.
