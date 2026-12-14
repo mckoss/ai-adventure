@@ -1,12 +1,13 @@
 <script lang="ts">
   import { roomTitles } from './room-titles';
-  import { roomAsset } from './room-items';
+  import { roomAsset, roomItems } from './room-items';
   import { onMount, tick } from 'svelte';
   import { gameData } from './data';
   import { reviewTravel } from './review-travel';
   import { createGame, OBJECT as O } from './engine';
   import Rework from './Rework.svelte';
   import RoomScene from './RoomScene.svelte';
+  import { objectAssets } from './object-assets';
 
   type Render = { hash: string; version: string };
   const archive = import.meta.env.BASE_URL + '__art/';
@@ -67,6 +68,7 @@
     return game;
   }
   $: game = preview(room, variant);
+  $: overlays = roomItems(game).flatMap(item => item.caged ? [item, { id: O.BIRD, asset: '8' }] : [item]);
   $: previous = versions[roomAsset(game)] ?? [];
   $: selected = previous[revision - 1];
   $: comparing = compare && selected !== undefined;
@@ -167,6 +169,12 @@
         </div>
       {/if}
       </details>
+      <div class="object-links" role="group" aria-label="Objects in this room">
+        <small>Object overlays</small>
+        {#each overlays as item}
+          <a href={'object-review.html?asset=' + item.asset + '&room=' + room + '&state=' + variant} target="_blank" rel="noreferrer">{objectAssets[item.asset]?.label ?? 'Object ' + item.id} ↗</a>
+        {:else}<span>No object overlays in this room state.</span>{/each}
+      </div>
       <Rework scene={roomAsset(game)} {room} state={variant} renders={previous} viewed={selected?.hash} />
     </aside>
   </div>
@@ -224,6 +232,9 @@
   .links { flex-wrap:wrap; gap:6px }
   .links small { color:#93a698; margin-right:6px }
   .links button { padding:5px 9px }
+  .object-links { display:grid; gap:8px; margin-top:16px; font-size:13px }
+  .object-links a { color:#edc183; padding:6px 0 }
+  .object-links span { color:#b2c3b8 }
   .toolbar { height:58px; font-size:13px }
   .toolbar small { margin-right:auto }
   select { padding:5px }

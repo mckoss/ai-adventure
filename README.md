@@ -138,3 +138,19 @@ Requests are plain JSON files in `art-backlog/`, with exact source images in
 can be committed to carry them between machines. Nothing is regenerated or
 reverted until you ask the agent to process the backlog. Requests target
 backgrounds; scene states sharing a background also share its request.
+
+### Object image reviews
+
+The room review lists the overlays for its selected state, including distant
+objects visible through openings. Each link opens `object-review.html` in a
+separate tab, preserving the room prompt. Object pages preview transparency,
+allow selection of earlier renders, and queue regeneration or reversion.
+The overlay asset is shared: changing it affects every room using that image.
+
+Object requests live in `art-backlog/objects/<asset>.json`, with exact source
+bytes in `art-backlog/objects/sources/<hash>.webp`. `kind: "object"` and `object`
+identify the catalog object; `scene` names the actual overlay file (including
+variants such as `lit` or `vine`). `room` and `state` retain review context.
+Room background requests stay in `art-backlog/<scene>.json`. Both queues are
+local Vite features; saved requests wait until image work is requested.
+Use `npm run test:review` for the local review browser checks.
