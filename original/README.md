@@ -45,8 +45,9 @@ them under any future app license. See the licensing research in `../PLAN.md`.
 The later Open Adventure release has separate licensing; do not assume that
 license applies retroactively to these files.
 
-These files are reference material and are not yet wired into the website.
-Use the 1977 data and engine together when implementing the classic game.
+The playable app imports the 1977 database through `scripts/import-data.ts`
+and implements its game rules in TypeScript. The earlier Crowther version
+remains reference material; there is no alternate playable mode.
 
 ## Integrity
 

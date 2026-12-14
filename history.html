@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101815" />
+  <title>Adventure: a historical artifact</title>
+  <style>
+    :root { color-scheme:dark; font-family:Georgia,serif; color:#d6dfd6; background:#101815 }
+    * { box-sizing:border-box } body { margin:0 } main { max-width:760px; margin:auto; padding:32px 24px 64px }
+    nav { display:flex; justify-content:space-between; align-items:center; gap:16px; font:12px ui-monospace,monospace; color:#a7b69c }
+    a { color:#edc183; text-underline-offset:3px } a:focus-visible { outline:2px solid #edc183; outline-offset:4px }
+    nav a { display:inline-flex; align-items:center; min-height:44px }
+    .eyebrow { margin-top:48px; color:#a7b69c; font:11px ui-monospace,monospace; letter-spacing:.16em; text-transform:uppercase }
+    h1 { font-weight:400; font-size:clamp(32px,6vw,48px); line-height:1.1; margin:14px 0 24px; color:#f1eadb }
+    .intro { font-size:22px; color:#c5d2be; line-height:1.5 }
+    h2 { font:18px ui-monospace,monospace; color:#edc183; margin:36px 0 14px }
+    p { font-size:17px; line-height:1.65; margin:12px 0 }
+    table { width:100%; border-collapse:collapse; font:14px/1.5 system-ui,sans-serif }
+    th,td { text-align:left; vertical-align:top; padding:12px 8px; border-bottom:1px solid #405048 }
+    th { color:#edc183 }
+    .citation { font:12px/1.6 ui-monospace,monospace; color:#a7b69c }
+    .preservation { border:1px solid #405048; border-radius:8px; padding:20px; margin-top:36px; background:#17221b }
+    .preservation h2 { margin-top:0 } code { font-size:.9em } footer { margin-top:36px; font:12px ui-monospace,monospace; color:#a7b69c }
+  </style>
+</head>
+<body>
+<main>
+  <nav aria-label="History navigation"><a href="./">← Return to the game</a><span>CLASSIC 1977</span></nav>
+  <article>
+    <p class="eyebrow">A piece of computing history</p>
+    <h1>Adventure: a historical artifact</h1>
+    <p class="intro">A cave described in words became a shared place in early computer culture—and a foundation for the text adventure.</p>
+
+    <h2>1975–76 · A real cave, an imagined world</h2>
+    <p>William “Will” Crowther, a programmer and caver, wrote the first <em>Adventure</em> during 1975–76. Its geography drew on the Bedquilt region of Kentucky’s Colossal Cave. He combined that knowledge with fantasy, humor, and puzzles; the original was already a game, not merely a cave map. His children were among its early players.</p>
+    <p>The program was written in FORTRAN for a PDP-10 at Bolt, Beranek and Newman. Players entered short commands and received descriptions through a text terminal.</p>
+    <p class="citation">Sources: <a href="https://0j2zj3i75g.unbox.ifarchive.org/0j2zj3i75g/Article.html">Dennis G. Jerz’s study of the recovered code and real cave</a>; <a href="https://www.catb.org/~esr/open-adventure/history.html">Open Adventure’s development history</a>.</p>
+
+    <h2>1977 · Crowther and Woods</h2>
+    <p>Don Woods encountered the game at Stanford and, with Crowther’s permission, expanded it. His additions included more locations and puzzles, scoring, and a more elaborate inventory system. The resulting 350-point <em>Adventure</em>, also called <em>ADVENT</em> or <em>Colossal Cave Adventure</em>, is the edition recreated here.</p>
+    <p>It circulated through connected research computers. Its vocabulary, mapping challenges, and surprises became shared experiences among programmers. At MIT it inspired <em>Zork</em>, whose creators later founded Infocom.</p>
+    <p class="citation">Source: <a href="https://0j2zj3i75g.unbox.ifarchive.org/0j2zj3i75g/Article.html">Jerz, “Somewhere Nearby is Colossal Cave” (2007)</a>.</p>
+
+    <h2>What changed by 1977?</h2>
+    <table>
+      <thead><tr><th scope="col">Earlier Crowther game</th><th scope="col">Crowther–Woods edition played here</th></tr></thead>
+      <tbody>
+        <tr><td>78 numbered locations in the recovered data</td><td>140 numbered locations, including automatic transitions</td></tr>
+        <tr><td>The well house, XYZZY, dwarves, treasures, and puzzles already present</td><td>A larger cave with additional creatures and interconnected puzzles</td></tr>
+        <tr><td>Objects could be carried; no inventory-reporting or score command</td><td>Inventory reporting, a 350-point score, and save support</td></tr>
+        <tr><td>Simpler object interactions</td><td>More object states and a structured endgame</td></tr>
+      </tbody>
+    </table>
+    <p class="citation">Comparison of the <a href="https://github.com/mckoss/ai-adventure/tree/main/original/1976-crowther">preserved earlier sources</a> and <a href="https://github.com/mckoss/ai-adventure/tree/main/original/1977-crowther-woods">1977 sources</a>. Location counts describe database records, not necessarily distinct physical rooms.</p>
+
+    <h2>A family of versions</h2>
+    <p><em>Adventure</em> has no single, uninterrupted edition history. Ports brought it to other languages and computers, while extensions added rooms and puzzles. Maximum scores help distinguish variants: David Long’s expansion reached 501 points, and Woods’s later mainline reached 430 points. Woods’s 1995 release became the basis of the modern <em>Open Adventure</em> project.</p>
+    <p class="citation">Sources: <a href="https://www.ifarchive.org/if-archive/info/advent.html">IF Archive’s Adventure version guide</a>; <a href="https://gitlab.com/esr/open-adventure">Open Adventure source and provenance</a>.</p>
+
+    <h2>What survived</h2>
+    <p>The game helped establish a durable pattern: read a place, issue a command, manipulate objects, and infer the rules of an unseen world. Its influence extends through puzzle-driven text adventures and the wider tradition of interactive fiction. Preserving both code and data lets us study how descriptions, geography, and programmed rules work together.</p>
+    <p class="citation">Historical context: <a href="https://0j2zj3i75g.unbox.ifarchive.org/0j2zj3i75g/Article.html">Jerz’s source-based analysis</a>.</p>
+
+    <aside class="preservation" aria-label="The versions preserved here">
+      <h2>The versions preserved here</h2>
+      <p>This repository preserves two source families: Crowther’s earlier game and the expanded 1977 Crowther–Woods game. The earlier distribution includes multiple snapshots dated March 1977; those file dates are not the date the game was first written.</p>
+      <p>The playable app uses the 1977 database with a modern TypeScript engine. Its illustrations, touch controls, and browser interface are contemporary additions. The earlier Crowther game is preserved for reference, not offered as a second playable mode.</p>
+      <p class="citation"><a href="https://github.com/mckoss/ai-adventure/tree/main/original">Browse the preserved sources, checksums, and provenance</a>.</p>
+    </aside>
+  </article>
+  <footer><a href="./">Return to your expedition</a></footer>
+</main>
+</body>
+</html>

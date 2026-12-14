@@ -33,3 +33,21 @@
   .movement-console { flex-direction:column; gap:12px; }
   .command-panel { width:100%; }
 }
+
+.inventory-strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 20px; border-top:1px solid var(--border); background:#17221b; min-height:54px }
+.inventory-heading,.inventory-empty { font:11px var(--mono); color:#a8b99d }
+.inventory-heading { margin-right:4px }
+.inventory-icon { display:flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid #405048; border-radius:5px; background:#243128 }
+.inventory-icon img { max-width:34px; max-height:34px; object-fit:contain }
+.inventory-icon span { font-size:9px; overflow-wrap:anywhere }
+
+.scene-panel { position:relative; min-width:0 }
+.mobile-compass { display:none }
+.direction-echo { color:#edc183; font:12px var(--mono); margin-bottom:6px }
+@media(max-width:760px) {
+  .scene-panel { width:min(100%,49.77dvh); margin:auto }
+  .scene-panel .scene { width:100%; margin:0 }
+  .desktop-compass { display:none }
+  .mobile-compass { display:block; position:absolute; top:6px; right:6px; z-index:3 }
+  .mobile-compass.no-scene { position:static; align-self:flex-end }
+}

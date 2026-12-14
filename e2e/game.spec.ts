@@ -276,7 +276,7 @@ test('maze titles follow debug mode in both image sizes', async ({ page }) => {
   await expect(page.locator('.statusbar')).not.toContainText('Location');
 });
 
-test('compass highlights bearings, submits one turn, and preserves a typed draft without focusing the keyboard', async ({ page }) => {
+test('compass highlights bearings, submits one turn, and clears a typed draft without focusing the keyboard', async ({ page }) => {
   await page.goto('./');
   const compass = page.getByRole('navigation', { name: 'Movement compass' });
   await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeDisabled();
@@ -288,7 +288,8 @@ test('compass highlights bearings, submits one turn, and preserves a typed draft
   await commandInput(page).fill('take');
   await compass.getByRole('button', { name: 'Move east', exact: true }).click();
   await expect(page.locator('.statusbar')).toContainText('Location 3');
-  await expect(commandInput(page)).toHaveValue('take');
+  await expect(commandInput(page)).toHaveValue('');
+  await expect(page.getByRole('status')).toContainText('Sent: EAST');
   await expect(commandInput(page)).not.toBeFocused();
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns);
   expect(after).toBe(before + 1);
@@ -300,6 +301,12 @@ test('mobile vertical arrows use normal locked-grate rules and expose keyboard-s
   await page.setViewportSize({ width: 390, height: 844 });
   await begin(page);
   await command(page, 'depression');
+  const compass = page.getByRole('navigation', { name: 'Movement compass' });
+  const compact = await compass.boundingBox();
+  expect(compact!.width).toBeLessThan(190);
+  await compass.getByRole('button', { name: 'Expand compass' }).click();
+  expect((await compass.getByRole('button', { name: 'Move south', exact: true }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  await compass.getByRole('button', { name: 'Collapse compass' }).click();
   const down = page.getByRole('button', { name: 'Move down', exact: true });
   await down.click();
   await expect(page.locator('.statusbar')).toContainText('Location 8');
@@ -309,5 +316,90 @@ test('mobile vertical arrows use normal locked-grate rules and expose keyboard-s
   expect(bounds!.width).toBeGreaterThanOrEqual(44);
   expect(bounds!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.locator('.navigation-instrument').screenshot({ path: '/tmp/adventure-compass-mobile.png' });
+  await page.screenshot({ path: '/tmp/adventure-compact-compass-mobile.png', fullPage: true });
+  await page.evaluate(() => {
+    const key = 'ai-adventure-session-v1'; const save = JSON.parse(localStorage.getItem(key)!);
+    save.state.location = 11; localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.locator('.scene')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Movement compass' })).toBeVisible();
+});
+
+test('tap objects to take them without opening zoom or focusing input; inventory survives restore', async ({ page }) => {
+  await begin(page);
+  await command(page, 'east');
+  const inventory = page.getByRole('region', { name: 'Current inventory' });
+  await expect(inventory).toContainText('Empty');
+  await commandInput(page).fill('west');
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns);
+  await page.getByRole('button', { name: 'Take BRASS LANTERN', exact: true }).click();
+  await expect(commandInput(page)).toHaveValue('');
+  await expect(commandInput(page)).not.toBeFocused();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(inventory.getByRole('img', { name: 'BRASS LANTERN' })).toBeVisible();
+  await expect(page.locator('.scene [data-item="2"]')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns)).toBe(before + 1);
+  await command(page, 'on');
+  await expect(inventory.getByRole('img', { name: 'BRASS LANTERN' })).toHaveAttribute('src', '/ai-adventure/items/lit.webp');
+  await page.getByRole('button', { name: 'Save checkpoint' }).click();
+  await page.getByRole('button', { name: 'Enlarge room illustration' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Take SET OF KEYS' }).click();
+  await expect(inventory.getByRole('img', { name: 'SET OF KEYS' })).toBeAttached();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(inventory.getByRole('img', { name: 'SET OF KEYS' })).toBeVisible();
+  await command(page, 'drop keys');
+  await expect(inventory.getByRole('img', { name: 'SET OF KEYS' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(inventory.getByRole('img')).toHaveCount(1);
+});
+
+test('mobile object controls preserve pickup restrictions, distant objects, and full gold brightness', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await begin(page);
+  await page.evaluate(() => {
+    const key = 'ai-adventure-session-v1'; const save = JSON.parse(localStorage.getItem(key)!);
+    save.state.location = 13; save.state.place[2] = -1; save.state.prop[2] = 1;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Take LITTLE BIRD' }).click();
+  await expect(page.locator('.scene [data-item="8"]')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Current inventory' }).getByRole('img', { name: 'LITTLE BIRD' })).toHaveCount(0);
+  await page.evaluate(() => {
+    const key = 'ai-adventure-session-v1'; const save = JSON.parse(localStorage.getItem(key)!);
+    save.state.location = 57; localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.locator('.scene [data-item="8"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take LITTLE BIRD' })).toHaveCount(0);
+  await page.evaluate(() => {
+    const key = 'ai-adventure-session-v1'; const save = JSON.parse(localStorage.getItem(key)!);
+    save.state.location = 18; localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  const gold = page.locator('.scene [data-item="50"] .cutout');
+  const filter = await gold.evaluate(el => getComputedStyle(el).filter);
+  expect(filter).not.toMatch(/brightness|sepia|saturate/);
+  await page.getByRole('button', { name: 'Take LARGE GOLD NUGGET' }).click();
+  await expect(page.getByRole('region', { name: 'Current inventory' }).getByRole('img', { name: 'LARGE GOLD NUGGET' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Classic 1977 links to the historical overview and returns to the saved game', async ({ page, context }) => {
+  await begin(page);
+  await command(page, 'east');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.getByRole('link', { name: 'Classic 1977', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
+  await expect(page.locator('article')).toContainText('FORTRAN');
+  await expect(page.locator('article')).toContainText('Don Woods');
+  await expect(page.locator('article')).toContainText('Zork');
+  await expect(page.getByRole('complementary')).toContainText('not offered as a second playable mode');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
+  await page.getByRole('link', { name: 'Return to the game', exact: false }).click();
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
 });
