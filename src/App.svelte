@@ -248,9 +248,8 @@
   <header class="masthead">
     <div class="brand">
       <img class="brand-mark" src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" />
-      <div><span class="eyebrow">A journey beneath the surface</span><h1><a class="game-title" href={import.meta.env.BASE_URL + 'history.html'}><span class="desktop-title">Classic Adventure (Colossal Cave - 1977)</span><span class="mobile-title">Colossal Cave Adventure (1977)</span></a> <span class="version">v{version}</span></h1></div>
+      <div><span class="eyebrow">A journey beneath the surface</span><h1><a class="game-title" href={import.meta.env.BASE_URL + 'history.html'}>Classic Adventure (Colossal Cave - 1977)</a> <span class="version">v{version}</span></h1></div>
     </div>
-    <div class="edition"><span class="status-dot" class:offline={!online}></span><a href={import.meta.env.BASE_URL + 'history.html'} title="History of Colossal Cave Adventure">{online ? 'Classic 1977' : 'Offline exploration'}</a></div>
   </header>
 
   <main>

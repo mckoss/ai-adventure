@@ -390,7 +390,7 @@ test('Classic 1977 links to the historical overview and returns to the saved gam
   await begin(page);
   await command(page, 'east');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.getByRole('link', { name: 'Classic 1977', exact: true }).click();
+  await page.getByRole('link', { name: 'Classic Adventure (Colossal Cave - 1977)', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Adventure: a historical artifact' })).toBeVisible();
   await expect(page.locator('article')).toContainText('FORTRAN');
   await expect(page.locator('article')).toContainText('Don Woods');
@@ -461,6 +461,9 @@ test('mobile play surface fits a Pixel-sized viewport with compact inventory', a
     await page.getByRole('button',{name:'Move east',exact:true}).click();
     await page.getByRole('button',{name:'Take BRASS LANTERN',exact:true}).click();
     await page.getByRole('button',{name:'Take SET OF KEYS',exact:true}).click();
+    const heading = page.locator('h1');
+    expect(await heading.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.locator('.terminal-header')).toHaveCount(0);
     const inventory=page.getByRole('region',{name:'Current inventory'});
     await expect(inventory.getByRole('img')).toHaveCount(2);
     await expect(inventory).not.toContainText('Inventory');
