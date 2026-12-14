@@ -44,7 +44,7 @@ test('debug map shows all rooms, supports selection, pan, zoom and reduced motio
     return {text:node.textContent,size:parseFloat(getComputedStyle(node).fontSize),radius,
       fits:Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)))<radius-4};
   }));
-  expect(labelSizes.every(label=>label.fits)).toBe(true);
+  expect(labelSizes.filter(label=>!label.fits)).toEqual([]);
   expect(new Set(labelSizes.map(label=>label.radius)).size).toBe(1);
   expect(labelSizes.find(label=>label.text==='King')!.size).toBeGreaterThan(labelSizes.find(label=>label.text==='Repository')!.size);
   const exitLabels=await map(page).locator('.exit-label').allTextContents();
