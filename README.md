@@ -99,6 +99,8 @@ new license. See the provenance notes and licensing research in the plan.
 Run `npm run dev` and open `review.html#15` beside the game under
 `/ai-adventure/` on the local Vite server. Left and right arrow keys,
 Previous and Next, the number field and the thumbnails select rooms.
+Use **Find a room by title** to see title matches, then press Enter or **Go**
+to jump to the first match. Choose a suggested full title to jump to that room.
 Travel buttons follow possible destinations regardless of puzzle conditions.
 Toggle objects or choose a scene state to inspect alternate views. Click the
 large image to zoom. The review uses a temporary game state and never loads

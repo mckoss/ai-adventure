@@ -38,6 +38,17 @@
     122: [O.CHASM, ['Bridge', 'Collapsed']],
   };
   let room = 1;
+  let titleQuery = '';
+  $: titleMatches = titleQuery.trim()
+    ? ids.filter(id => roomTitles[id].toLowerCase().includes(titleQuery.trim().toLowerCase()))
+    : [];
+  function searchTitle(event: SubmitEvent) {
+    event.preventDefault();
+    if (titleMatches.length) {
+      select(titleMatches[0]);
+      titleQuery = '';
+    }
+  }
   let objects = true;
   let variant = 0;
   let grid: HTMLElement;
@@ -95,6 +106,15 @@
 <main>
   <header>
     <div><span class="mark">✧</span> Adventure <span class="edition">/ &nbsp; Art review · v{__APP_VERSION__}</span></div>
+    <form class="title-search" role="search" onsubmit={searchTitle}>
+      <input type="search" aria-label="Search room titles" placeholder="Find a room by title…"
+        list="room-title-matches" autocomplete="off" bind:value={titleQuery} />
+      <datalist id="room-title-matches">
+        {#each titleMatches as id}<option value={roomTitles[id]}>Room {id}</option>{/each}
+      </datalist>
+      <button disabled={!titleMatches.length}>Go</button>
+      {#if titleQuery.trim() && !titleMatches.length}<span role="status">No matching rooms</span>{/if}
+    </form>
     <nav>
       <button disabled={room === 1} onclick={() => select(room-1)} aria-label="Previous room">← <span>Previous</span></button>
       <input type="number" aria-label="Room number" min="1" max={ids.length} value={room}
@@ -179,6 +199,10 @@
   main { margin:auto; max-width:1800px; height:100dvh; padding:0 3vw 2vh; display:grid; grid-template-rows:auto auto auto auto minmax(155px,1fr) }
   header, nav, .toolbar, .links, label { display:flex; align-items:center; gap:10px }
   header { justify-content:space-between; padding:2vh 0; font:23px Georgia,serif }
+  header { flex-wrap:wrap; gap:12px }
+  .title-search { display:flex; align-items:center; gap:6px; margin-left:auto; font:13px system-ui }
+  .title-search input { width:220px; min-width:0; background:#1e2a24; border:1px solid #405048; border-radius:5px; padding:9px; color:#f1eadb }
+  .title-search span { color:#b2c3b8; font-size:12px }
   .mark, small { color:#edc183 }
   .edition { font:15px system-ui; margin-left:8px; color:#aab7ab }
   nav, input, button, select, small { font:13px ui-monospace,monospace; color:inherit }
@@ -224,6 +248,8 @@
   .toolbar span { font-size:12px; color:#b2c3b8 }
   @media(max-width:800px) {
     header { font-size:18px }
+    .title-search { order:3; width:100%; margin:0 }
+    .title-search input { flex:1; width:0 }
     .history { gap:5px }
     .history small { display:none }
     .comparing .stage { display:block; margin-bottom:8px; max-width:45vh }
