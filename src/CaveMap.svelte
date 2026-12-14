@@ -3,7 +3,7 @@
   import type { Exploration } from './cave-graph';
   import { exitView, mapExits, mapRoutes, conditionText, type Outcome } from './map-exits';
   import { positions, port, routeEdge, routedEdge, stubPath, stubEnd, NODE_RADIUS } from './cave-layout';
-  import { mapRoomLabel } from './map-labels';
+  import { mapRoomLabel, mapLabelLines } from './map-labels';
   import { roomTitle } from './room-titles';
   export let exploration:Exploration;
   export let location:number;
@@ -43,7 +43,7 @@
       // Re-measure after scaling: SVG glyph metrics can be rounded differently
       // by browser/platform and do not always scale linearly at overview zoom.
       for(let attempt=0;attempt<6;attempt++){
-        const width=node.getComputedTextLength(),box=node.getBBox();
+        const box=node.getBBox(),width=box.width;
         const corner=Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)));
         if(width<=0 || corner<=0)break;
         const ratio=Math.min(1,(NODE_RADIUS*2-18)/width,(NODE_RADIUS-8)/corner);
@@ -116,15 +116,15 @@
   <div class="map-canvas">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (This map implements keyboard panning and zoom.) -->
     <svg bind:this={svg} role="application" aria-label="Dungeon map. Drag to pan, pinch or use buttons to zoom." tabindex="0" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up}>
-      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker><marker id="map-arrow-return" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each contextRoutes as route (route.key)}
-          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} />
+          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} />
         {/each}
         {#each active as route (route.key)}
           <g data-exit={route.exit} data-to={route.to} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
-            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} data-from={route.from} data-to={route.to} />
+            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
         {/each}
         {#each view.exits.filter(e=>e.unexplored) as item (item.exit.key)}
@@ -141,7 +141,11 @@
             <title>{label(id)}{id===location?' — You are here':''}</title>
             {#if id===location}<circle class="location-halo" r={NODE_RADIUS+6} />{/if}
             <circle class="room-box" r={NODE_RADIUS} />
-            <text class="room-label" use:fitLabel={{text:mapRoomLabel(id,debug),scale}} text-anchor="middle" dominant-baseline="central" y="0">{mapRoomLabel(id,debug)}</text>
+            <text class="room-label" aria-label={mapRoomLabel(id,debug)} use:fitLabel={{text:mapRoomLabel(id,debug),scale}} text-anchor="middle" dominant-baseline="central">
+              {#each mapLabelLines(mapRoomLabel(id,debug)) as line,i}
+                <tspan x="0" y={mapLabelLines(mapRoomLabel(id,debug)).length===1?'0':(i===0?'-.55em':'.55em')}>{line}</tspan>
+              {/each}
+            </text>
             {#if debug}<text class="room-id" text-anchor="middle" x="0" y={-NODE_RADIUS+18}>{id}</text>{/if}
             {#if id===location}<circle cx="0" cy={NODE_RADIUS-13} r="3" class="you-dot" />{/if}
           </g>
@@ -178,7 +182,7 @@
       </ul>
     {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
   </section>
-  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Two arrows: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
+  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Arrow: one-way · No arrow: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
 
 <style>

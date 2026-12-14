@@ -35,18 +35,22 @@ test('debug map shows all rooms, supports selection, pan, zoom and reduced motio
   await page.getByRole('button',{name:'Map',exact:true}).click();
   await expect(map(page).locator('.room-node')).toHaveCount(140);
   await expect(map(page).locator('circle.room-box')).toHaveCount(140);
-  const labels=await map(page).locator('.room-label').allTextContents();
-  expect(labels.every(label=>/^[A-Za-z0-9]+$/.test(label))).toBe(true);
+  const labels=await map(page).locator('.room-label').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')));
+  expect(new Set(labels).size).toBe(140);
+  expect(labels).toContain('Pit Top');expect(labels).toContain('Pit Bottom');
+  await expect(map(page).locator('[data-room="14"] .room-label tspan')).toHaveText(['Pit','Top']);
+  await expect(map(page).locator('.map-legend')).toContainText('No arrow: reciprocal');
+  await expect(map(page).locator('.map-legend')).not.toContainText('Two arrows');
   await page.evaluate(()=>document.fonts.ready);
   const labelSizes=await map(page).locator('.room-label').evaluateAll(nodes=>nodes.map(node=>{
     const box=(node as SVGTextElement).getBBox();
     const radius=Number(node.parentElement!.querySelector('.room-box')!.getAttribute('r'));
-    return {text:node.textContent,size:parseFloat(getComputedStyle(node).fontSize),radius,
+    return {text:node.getAttribute('aria-label'),size:parseFloat(getComputedStyle(node).fontSize),radius,
       fits:Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)))<radius-4};
   }));
   expect(labelSizes.filter(label=>!label.fits)).toEqual([]);
   expect(new Set(labelSizes.map(label=>label.radius)).size).toBe(1);
-  expect(labelSizes.find(label=>label.text==='King')!.size).toBeGreaterThan(labelSizes.find(label=>label.text==='Repository')!.size);
+  expect(labelSizes.find(label=>label.text==='King')!.size).toBeGreaterThan(labelSizes.find(label=>label.text==='Repository NE')!.size);
   const exitLabels=await map(page).locator('.exit-label').allTextContents();
   expect(exitLabels.some(label=>/^(N|S|E|W|NE|NW|SE|SW)(?:\s|$)/.test(label))).toBe(false);
   await expect(map(page).getByRole('region',{name:'Selected room'})).not.toContainText('ENTER');
@@ -111,7 +115,10 @@ test('King exits isolate outgoing routes and explain conditional outcomes on mob
   await expect(details.locator('.selected-command')).toHaveText('North · Conditional outcomes');
   await expect(dialog.locator('.route.highlight')).toHaveCount(1);
   await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','28');
-  await expect(dialog.locator('.route.highlight')).toHaveAttribute('marker-start','url(#map-arrow-return)');
+  await expect(dialog.locator('.route.highlight')).not.toHaveAttribute('marker-start');
+  await expect(dialog.locator('.route.highlight')).not.toHaveAttribute('marker-end');
+  await expect(dialog.locator('.route[marker-start]')).toHaveCount(0);
+  expect(await dialog.locator('.context-route[marker-end="url(#map-arrow)"]').count()).toBeGreaterThan(0);
   await expect(dialog.locator('[data-route="28/46>19"]')).toHaveCount(0);
   await expect(dialog.locator('.route.highlight')).toHaveCSS('stroke-dasharray','0px, 6px');
   await expect(details).toContainText('snake removed');await expect(details).toContainText('snake still blocks the way');
