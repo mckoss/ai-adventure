@@ -79,3 +79,46 @@ test('installed icon offers a transparent maskable well house',async({page})=>{
     const img=new Image();img.src='/ai-adventure/icon-512.png';await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);return ctx.getImageData(0,0,1,1).data[3];
   });expect(alpha).toBe(0);
 });
+
+
+test('King exits isolate outgoing routes and explain conditional outcomes on mobile',async({page})=>{
+  await page.setViewportSize({width:412,height:800});await page.goto('./');
+  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai-adventure-session-v1')!));
+  save.state.location=save.state.oldLocation=save.state.oldLocation2=19;
+  save.exploration={version:1,visited:[19],traveled:[]};save.entries=[];
+  await page.getByLabel('Import saved game',{exact:true}).setInputFiles({name:'king.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(save))});
+  await page.getByRole('checkbox',{name:'Debug mode'}).check();
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  const dialog=map(page),details=dialog.getByRole('region',{name:'Selected room'});
+  await expect(dialog.locator('.exit-port')).toHaveCount(6);
+  expect((await dialog.locator('.route.highlight').evaluateAll(els=>els.map(e=>e.getAttribute('data-from')))).every(id=>id==='19')).toBe(true);
+  await page.getByRole('button',{name:'Your location',exact:true}).click();
+  await page.screenshot({path:'/tmp/cave-map-king-exits.png'});
+  await dialog.locator('.exit-port[aria-label="Select North exit"]').click();
+  await expect(details.locator('.selected-command')).toHaveText('North · Conditional outcomes');
+  await expect(dialog.locator('.route.highlight')).toHaveCount(1);
+  await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','28');
+  await expect(details).toContainText('snake removed');await expect(details).toContainText('snake still blocks the way');
+  await page.screenshot({path:'/tmp/cave-map-king-north-mobile.png'});
+  const hit=dialog.locator('.route-hit');
+  const midpoint=await hit.evaluate(el=>{const path=el as SVGPathElement,p=path.getPointAtLength(path.getTotalLength()/2);return new DOMPoint(p.x,p.y).matrixTransform(path.getScreenCTM()!).toJSON();});
+  await page.mouse.click(midpoint.x,midpoint.y);
+  await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','28');
+  await details.getByRole('button',{name:'Trace blocked outcome'}).click();
+  await expect(dialog.locator('.route.highlight')).toHaveCount(0);
+  await details.getByRole('button',{name:'All exits'}).click();
+  await details.getByRole('button',{name:'Select West exit'}).click();
+  await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','30');
+  const node=dialog.locator('.room-node[data-room="19"]');await node.focus();
+  expect(await node.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('none');
+  await page.getByRole('button',{name:'Close map'}).click();
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state);
+  expect(after.location).toBe(19);expect(after.turns).toBe(save.state.turns);
+  await page.getByRole('checkbox',{name:'Debug mode'}).uncheck();
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  await expect(dialog.locator('.room-node')).toHaveCount(1);
+  await details.getByRole('button',{name:'Select North exit'}).click();
+  await expect(details).toContainText('Untraveled outcome — destination hidden.');
+  await expect(dialog).not.toContainText('Low Passage');
+  await expect(dialog.locator('.route')).toHaveCount(0);
+});
