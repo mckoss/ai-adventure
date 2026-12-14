@@ -1,0 +1,63 @@
+{
+  "version": "0.10.1",
+  "requests": {
+    "12": {
+      "scene": "12",
+      "room": 12,
+      "state": 0,
+      "action": "regenerate",
+      "source": "aaabebeff2a3d111b612a2ec96645112fbc2d6dc",
+      "instructions": "This looks like a formal stair - and not a sloping canyon.",
+      "updatedAt": "2026-12-14T07:31:08.017Z"
+    },
+    "14": {
+      "scene": "14",
+      "room": 14,
+      "state": 0,
+      "action": "regenerate",
+      "source": "32a01dbb082b158844d0d510836dd4c631d4d799",
+      "instructions": "There is no mention of stairs in the description.  A small pit conotes a rough hole in the ground - with a murky view of the bottom.  A ladder or rope would be OK - but I don't think a full staircase.\n\nThere should also be a small crack in the wall that is too small to pass through.",
+      "updatedAt": "2026-12-14T07:36:49.448Z"
+    },
+    "16": {
+      "scene": "16",
+      "room": 16,
+      "state": 0,
+      "action": "regenerate",
+      "source": "7f09b4f44e742a44bd15334753808145f6288b99",
+      "instructions": "This should just be a detail of the impassible crack from room 14.",
+      "updatedAt": "2026-12-14T07:37:42.416Z"
+    },
+    "object-50": {
+      "kind": "object",
+      "object": 50,
+      "scene": "50",
+      "room": 18,
+      "state": 0,
+      "action": "regenerate",
+      "source": "9c2295421f10ff9eca3fb774721ff4c6fa5699c0",
+      "instructions": "Question: the size of the nugget in a room is like a small boulder.  It should be smaller and shinier.",
+      "updatedAt": "2026-12-14T07:40:41.550Z"
+    }
+  },
+  "prompts": {
+    "12": "Use image 1 as the edit target and image 2 (neighboring room 11) only for natural limestone texture and warm lighting continuity. Replace the formal stairs and ALL architectural masonry, arches, columns and balustrades with an AWKWARD SLOPING EAST/WEST NATURAL CANYON. Preserve the warm honey-gold subterranean photographic style. A narrow, uneven continuous sloping rock floor runs from the near foreground upward into a twisting canyon between close rough limestone walls. Difficult but traversable by scrambling. Scattered small angular stones, natural erosion, uneven footing. NO steps, stair treads, rails, columns, carved stonework, building or formal corridor. No people, props, text or UI. Camera at an explorer's eye level. Landscape 16:9 background.",
+    "14": "Edit image 1 into a faithful small natural cave pit scene. Preserve the warm honeylit realistic limestone material and detailed photographic game-art style, but remove the monumental spiral staircase, all stair treads, architectural arches, columns, paving and decorative masonry. From an explorer's standing eye level, a SMALL irregular rough-edged hole in natural bedrock lies at our feet in the foreground. Its rocky bottom is indistinct in murky darkness with a few delicate wisps of white mist rising. Show a modest pit, not a grand chasm, cistern or vast shaft. Beyond its rim is a nearby rough limestone wall. In that wall place a distinctive very narrow crooked vertical crack, only a few inches wide and clearly too small for a person to enter. The crack has a short diagonal branch near its upper third; preserve enough surrounding recognizable rock for a later close-up. An ordinary low rough passage meets this small chamber from the side. No stairway, ladder or rope is necessary. No people, objects, labels, text or UI. Landscape 16:9.",
+    "16": "Image 1 is the OLD room 16 edit target, provided for its close-up scale and realistic limestone texture only. Image 2 is the NEW room 14 and is the authoritative reference for the exact crack and surrounding geology. Replace image 1 with a tight eye-level detail view of the very narrow crooked wall crack shown in image 2, including its diagonal branch near the upper third and the same recognizable adjacent stone. This is the same physical crack seen closer, not a new cave or separate passage. Clearly impassable: opposing edges only a few inches apart, dark inside with no traversable opening. Warm honeylit rough limestone matching image 2. Show the wall crack only, no pit, stairs, architectural masonry, people, objects, labels, text or UI. Landscape 16:9.",
+    "object-50": "Edit this gold nugget game object cutout. Preserve a single natural irregular gold nugget, approximately its existing silhouette and warm photorealistic style, but make the metal clearly shinier with rich bright yellow-gold specular highlights, crisp gleaming edges, small polished facets between natural dimples, and less dull brown surface. This is a small heavy hand-sized nugget, not a boulder. Keep the whole object in frame, isolated on genuinely transparent background with clean alpha, no ground plane, no scenery, no hands, no labels, no coins, no cast shadow outside object. A compact cutout for a cave adventure overlay. Do not add any other object. Save the output asset for use in the project."
+  },
+  "generators": {
+    "rooms": "Google gemini-nano-banana-3 API",
+    "object-50": "Built-in image editor, transparent background"
+  },
+  "assets": [
+    "public/rooms/12.webp",
+    "public/rooms/14.webp",
+    "public/rooms/16.webp",
+    "public/items/50.webp"
+  ],
+  "notes": [
+    "Room 16 uses the regenerated room 14 as its continuity reference.",
+    "Nugget base overlay width reduced from 8% to 3.5%; existing perspective scaling still applies."
+  ]
+}
