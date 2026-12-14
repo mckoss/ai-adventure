@@ -275,3 +275,39 @@ test('maze titles follow debug mode in both image sizes', async ({ page }) => {
   await expect(title).toHaveText('Twisty Passages');
   await expect(page.locator('.statusbar')).not.toContainText('Location');
 });
+
+test('compass highlights bearings, submits one turn, and preserves a typed draft without focusing the keyboard', async ({ page }) => {
+  await page.goto('./');
+  const compass = page.getByRole('navigation', { name: 'Movement compass' });
+  await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeDisabled();
+  await command(page, 'no');
+  await page.getByRole('checkbox', { name: 'Debug mode' }).check();
+  await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeEnabled();
+  await expect(compass.getByRole('button', { name: 'Move northeast', exact: true })).toBeDisabled();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns);
+  await commandInput(page).fill('take');
+  await compass.getByRole('button', { name: 'Move east', exact: true }).click();
+  await expect(page.locator('.statusbar')).toContainText('Location 3');
+  await expect(commandInput(page)).toHaveValue('take');
+  await expect(commandInput(page)).not.toBeFocused();
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns);
+  expect(after).toBe(before + 1);
+  await expect(compass.getByRole('button', { name: 'Move up', exact: true })).toHaveCount(0);
+  await expect(compass.getByRole('button', { name: 'Move west', exact: true })).toBeEnabled();
+});
+
+test('mobile vertical arrows use normal locked-grate rules and expose keyboard-sized targets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await begin(page);
+  await command(page, 'depression');
+  const down = page.getByRole('button', { name: 'Move down', exact: true });
+  await down.click();
+  await expect(page.locator('.statusbar')).toContainText('Location 8');
+  await expect(log(page)).toContainText('GRATE');
+  await expect(commandInput(page)).not.toBeFocused();
+  const bounds = await down.boundingBox();
+  expect(bounds!.width).toBeGreaterThanOrEqual(44);
+  expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.locator('.navigation-instrument').screenshot({ path: '/tmp/adventure-compass-mobile.png' });
+});
