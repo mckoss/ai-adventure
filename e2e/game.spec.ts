@@ -474,3 +474,31 @@ test('mobile play surface fits a Pixel-sized viewport with compact inventory', a
     await page.evaluate(()=>localStorage.clear());
   }
 });
+
+
+test('inventory taps eat, drink, toggle the lamp and ask before ambiguous actions', async ({ page }) => {
+  await page.setViewportSize({ width:412, height:800 });
+  await begin(page);
+  await command(page,'east');
+  for (const item of ['food','bottle','lamp','keys']) await command(page,'take ' + item);
+  const inventory = page.getByRole('region', { name:'Current inventory' });
+  await commandInput(page).fill('north');
+  await inventory.getByRole('button',{name:'TASTY FOOD',exact:true}).click();
+  await expect(commandInput(page)).toHaveValue('');
+  await expect(inventory.getByRole('button',{name:'TASTY FOOD',exact:true})).toHaveCount(0);
+  await inventory.getByRole('button',{name:'SMALL BOTTLE',exact:true}).click();
+  await expect(inventory.getByRole('img',{name:'SMALL BOTTLE'})).toHaveAttribute('src','/ai-adventure/items/empty.webp');
+  const before = await page.locator('.statusbar').textContent();
+  await inventory.getByRole('button',{name:'SMALL BOTTLE',exact:true}).click();
+  await expect(page.getByRole('dialog')).toContainText('What do you want to do with the small bottle?');
+  await expect(page.locator('.statusbar')).toHaveText(before!);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await inventory.getByRole('button',{name:'SET OF KEYS',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Drop',exact:true}).click();
+  await expect(inventory.getByRole('button',{name:'SET OF KEYS',exact:true})).toHaveCount(0);
+  await inventory.getByRole('button',{name:'BRASS LANTERN',exact:true}).click();
+  await expect(inventory.getByRole('img',{name:'BRASS LANTERN'})).toHaveAttribute('src','/ai-adventure/items/lit.webp');
+  await page.screenshot({path:'/tmp/adventure-inventory-branding.png'});
+  await expect(page).toHaveTitle('Classic Adventure (1977)');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(801);
+});

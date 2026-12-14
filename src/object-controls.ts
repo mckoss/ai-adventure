@@ -19,3 +19,20 @@ export function inventoryItems(game: GameState) {
       return { id, asset: Object.hasOwn(objectAssets, asset) ? asset : undefined, label: objectLabel(id) };
     });
 }
+
+export function inventoryAction(game: GameState, id: number): string | undefined {
+  if (id === O.FOOD) return 'EAT FOOD';
+  if (id === O.BOTTLE && game.prop[id] === 0) return 'DRINK WATER';
+  if (id === O.LAMP) return game.prop[id] === 1 ? 'EXTINGUISH LAMP' : 'LIGHT LAMP';
+  if (id === O.MAGAZINE) return 'READ MAGAZINE';
+  return undefined;
+}
+export function inventoryChoices(game: GameState, id: number) {
+  const choices: { label: string; command: string }[] = [];
+  if (id === O.BOTTLE) choices.push(game.prop[id] === 1
+    ? { label: 'Fill bottle', command: 'FILL BOTTLE' }
+    : { label: 'Pour oil', command: 'POUR OIL' });
+  const take = takeCommand(id);
+  if (take) choices.push({ label: 'Drop', command: take.replace(/^TAKE /, 'DROP ') });
+  return choices;
+}

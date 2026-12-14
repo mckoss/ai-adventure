@@ -6,7 +6,7 @@
   import { createGame, dark, describe, step, score, isGameState, type GameState } from './engine';
 
   import { gameData } from './data';
-  import { inventoryItems, takeCommand } from './object-controls';
+  import { inventoryItems, takeCommand, inventoryAction, inventoryChoices } from './object-controls';
   import { itemAsset } from './room-items';
 
   const version = __APP_VERSION__;
@@ -35,6 +35,7 @@
   $: scene = scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' ');
   let entries: Entry[] = opening.output.map(text => ({ kind: 'story', text }));
   $: carried = inventoryItems(game);
+  let selectedItem: number | undefined;
   let directionEcho = '';
   let echoTimer: ReturnType<typeof setTimeout>;
   onDestroy(() => clearTimeout(echoTimer));
@@ -105,7 +106,23 @@
     if (text) { command = ''; runCommand(text, false); }
   }
 
+  function showItemDialog(node: HTMLDialogElement) { node.showModal(); }
+
+  function useInventory(id: number) {
+    if (game.pending || game.ended || game.place[id] !== -1) return;
+    const action = inventoryAction(game, id);
+    if (action) runCommand(action, false);
+    else selectedItem = id;
+  }
+
+  function otherInventoryAction() {
+    selectedItem = undefined;
+    command = '';
+    tick().then(() => input?.focus());
+  }
+
   function runCommand(text: string, focusInput: boolean) {
+    selectedItem = undefined;
     if (!text) return;
     history = [...history, text];
     historyIndex = history.length;
@@ -223,15 +240,15 @@
 </script>
 
 <svelte:head>
-  <title>AI Adventure · Colossal Cave</title>
+  <title>Classic Adventure (1977)</title>
   <meta name="description" content="Explore the original Colossal Cave Adventure. A classic text adventure, playable offline." />
 </svelte:head>
 
 <div class="app-shell">
   <header class="masthead">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">⌁</span>
-      <div><span class="eyebrow">A journey beneath the surface</span><h1>AI Adventure <span class="version">v{version}</span></h1></div>
+      <img class="brand-mark" src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" />
+      <div><span class="eyebrow">A journey beneath the surface</span><h1>Classic Adventure (1977) <span class="version">v{version}</span></h1></div>
     </div>
     <div class="edition"><span class="status-dot" class:offline={!online}></span><a href={import.meta.env.BASE_URL + 'history.html'} title="History of Colossal Cave Adventure">{online ? 'Classic 1977' : 'Offline exploration'}</a></div>
   </header>
@@ -284,10 +301,10 @@
 
       <div class="inventory-strip" role="region" aria-label="Current inventory">
         {#each carried as item (item.id)}
-          <span class="inventory-icon" title={item.label}>
+          <button class="inventory-icon" title={inventoryAction(game, item.id) ?? item.label} aria-label={item.label} disabled={!!game.pending || game.ended} onclick={() => useInventory(item.id)}>
             {#if item.asset}<img src={import.meta.env.BASE_URL + 'items/' + item.asset + '.webp'} alt={item.label} />
             {:else}<span>{item.label}</span>{/if}
-          </span>
+          </button>
         {:else}<span class="inventory-empty">Empty Inventory</span>{/each}
       </div>
       <div class="command-area">
@@ -336,3 +353,16 @@
 
   <footer><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
 </div>
+
+{#if selectedItem !== undefined}
+  <dialog class="item-actions" use:showItemDialog oncancel={() => selectedItem = undefined} aria-labelledby="item-question">
+    <p id="item-question">What do you want to do with the {carried.find(item => item.id === selectedItem)?.label.toLowerCase()}?</p>
+    <div>
+      {#each inventoryChoices(game, selectedItem) as choice}
+        <button onclick={() => runCommand(choice.command, false)}>{choice.label}</button>
+      {/each}
+      <button onclick={otherInventoryAction}>Type a command</button>
+      <button onclick={() => selectedItem = undefined}>Cancel</button>
+    </div>
+  </dialog>
+{/if}

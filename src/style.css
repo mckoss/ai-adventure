@@ -97,3 +97,13 @@
   footer { flex:none; flex-direction:row; align-items:center; margin:0; padding:0; gap:8px; font-size:8px; line-height:1.25 }
   footer span { max-width:72% }
 }
+
+.inventory-icon { padding:0; flex-shrink:0 }
+.inventory-icon:hover { background:#3a4934; border-color:#d8be7c }
+.item-actions { color:var(--text, #d4ddc6); background:#17221b; border:1px solid #8f9e80; border-radius:8px; max-width:min(90vw,420px); padding:18px }
+.item-actions::backdrop { background:#0009 }
+.item-actions p { margin:0 0 14px; line-height:1.4 }
+.item-actions div { display:flex; flex-wrap:wrap; gap:8px }
+.item-actions button { min-height:44px; padding:8px 12px; background:#243128; color:inherit; border:1px solid #8f9e80; border-radius:4px }
+.brand-mark { object-fit:contain; flex-shrink:0 }
+@media(max-width:760px) { h1 { font-size:14px } .edition { max-width:55px } }
