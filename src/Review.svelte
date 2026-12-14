@@ -3,6 +3,7 @@
   import { roomAsset } from './room-items';
   import { onMount, tick } from 'svelte';
   import { gameData } from './data';
+  import { reviewTravel } from './review-travel';
   import { createGame, OBJECT as O } from './engine';
   import Rework from './Rework.svelte';
   import RoomScene from './RoomScene.svelte';
@@ -59,9 +60,7 @@
   $: selected = previous[revision - 1];
   $: comparing = compare && selected !== undefined;
   $: description = gameData.long[room] === '>$<' ? 'Silent transition through the western pit.' : gameData.long[room];
-  $: links = [...new Set(gameData.travel[room].map(rule =>
-    rule.destination === 303 ? (room === 117 ? 122 : 117) : rule.destination
-  ).filter(id => ids.includes(id) && id !== room))];
+  $: links = reviewTravel(room);
 
   async function select(id: number, push = true, sceneState = 0) {
     if (!ids.includes(id)) id = room;
@@ -144,7 +143,7 @@
       <p>{description}</p>
       {#if links.length}
         <div class="links"><small>Travel</small>
-          {#each links as id}<button title={roomTitles[id]} onclick={() => select(id)}>{id}</button>{/each}
+          {#each links as { id, directive }}<button title={roomTitles[id]} onclick={() => select(id)}>{directive} · {id}</button>{/each}
         </div>
       {/if}
       </details>
