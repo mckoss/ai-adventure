@@ -499,6 +499,6 @@ test('inventory taps eat, drink, toggle the lamp and ask before ambiguous action
   await inventory.getByRole('button',{name:'BRASS LANTERN',exact:true}).click();
   await expect(inventory.getByRole('img',{name:'BRASS LANTERN'})).toHaveAttribute('src','/ai-adventure/items/lit.webp');
   await page.screenshot({path:'/tmp/adventure-inventory-branding.png'});
-  await expect(page).toHaveTitle('Classic Adventure (1977)');
+  await expect(page).toHaveTitle('Classic Adventure (Colossal Cave - 1977)');
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(801);
 });

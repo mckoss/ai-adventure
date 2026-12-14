@@ -107,3 +107,5 @@
 .item-actions button { min-height:44px; padding:8px 12px; background:#243128; color:inherit; border:1px solid #8f9e80; border-radius:4px }
 .brand-mark { object-fit:contain; flex-shrink:0 }
 @media(max-width:760px) { h1 { font-size:14px } .edition { max-width:55px } }
+
+@media(max-width:760px) { .title-detail { display:block; font-size:11px } h1 { line-height:1.2 } }

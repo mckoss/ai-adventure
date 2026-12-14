@@ -24,7 +24,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon-192.png", "icon-512.png"],
       manifest: {
-        name: "Classic Adventure (1977)",
+        name: "Classic Adventure (Colossal Cave - 1977)",
         short_name: "Classic Adventure",
         description:
           "Explore the original Colossal Cave in a classic text adventure.",

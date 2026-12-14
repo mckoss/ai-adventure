@@ -240,7 +240,7 @@
 </script>
 
 <svelte:head>
-  <title>Classic Adventure (1977)</title>
+  <title>Classic Adventure (Colossal Cave - 1977)</title>
   <meta name="description" content="Explore the original Colossal Cave Adventure. A classic text adventure, playable offline." />
 </svelte:head>
 
@@ -248,7 +248,7 @@
   <header class="masthead">
     <div class="brand">
       <img class="brand-mark" src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" />
-      <div><span class="eyebrow">A journey beneath the surface</span><h1>Classic Adventure (1977) <span class="version">v{version}</span></h1></div>
+      <div><span class="eyebrow">A journey beneath the surface</span><h1>Classic Adventure <span class="title-detail">(Colossal Cave - 1977)</span> <span class="version">v{version}</span></h1></div>
     </div>
     <div class="edition"><span class="status-dot" class:offline={!online}></span><a href={import.meta.env.BASE_URL + 'history.html'} title="History of Colossal Cave Adventure">{online ? 'Classic 1977' : 'Offline exploration'}</a></div>
   </header>

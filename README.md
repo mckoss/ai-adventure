@@ -1,4 +1,4 @@
-# Classic Adventure (1977)
+# Classic Adventure (Colossal Cave - 1977)
 
 Play the classic 1977 Crowther/Woods **Colossal Cave Adventure** in a browser:
 [Start exploring](https://mckoss.com/ai-adventure/).
