@@ -11,6 +11,7 @@
   export let onclose:()=>void;
   let dialog:HTMLDialogElement;
   let svg:SVGSVGElement;
+  let details:HTMLElement;
   let width=800,height=600,scale=1,tx=0,ty=0;
   let selected=location;
   let selectedExit:string|null=null;
@@ -30,6 +31,19 @@
   const hasReturn=(route:Parameters<typeof routedEdge>[0])=>visibleRouteKeys.has(routedEdge(route).reciprocal??'');
   const routesByKey=new Map(mapRoutes.map(route=>[route.key,route]));
   const conditionalConnection=(route:Parameters<typeof routedEdge>[0])=>route.conditional || hasReturn(route) && routesByKey.get(routedEdge(route).reciprocal!)?.conditional;
+  $: selectedRoute=view.routes.find(r=>r.exit===selectedExit && r.to===selectedOutcome);
+  $: returnRoute=selectedRoute && hasReturn(selectedRoute) ? routesByKey.get(routedEdge(selectedRoute).reciprocal!) : undefined;
+  const exitsByKey=new Map(mapExits.map(exit=>[exit.key,exit]));
+  const destinationName=(id:number)=>`${mapRoomLabel(id,debug)} #${id}`;
+  function exitDestinations(item:typeof view.exits[number]){
+    const names=[...new Set(item.known.map(o=>o.to))].map(id=>id===item.exit.from?'Returns here':destinationName(id));
+    if(item.unexplored)names.push('Unexplored');
+    return names.join(' · ');
+  }
+  function routeConditions(route:typeof mapRoutes[number]){
+    const known=view.exits.find(e=>e.exit.key===route.exit)?.known.filter(o=>o.to===route.to)??[];
+    return [...new Set(known.map(o=>[conditionText(o.guards),o.note].filter(Boolean).join(' · ')))].join(' OR ');
+  }
   $: destinations=new Set(active.map(r=>r.to));
   $: outcomeRows=groupOutcomes(selectedData?.known??[]);
   const colors=['#865311','#286456','#355d82','#75476f','#9b4230','#576223','#873e59','#32676c'];
@@ -60,8 +74,8 @@
     for(const o of outcomes){const key=`${o.to}:${o.message??''}`,row=groups.get(key)??{to:o.to,message:o.message,conditions:[],notes:[]};const condition=conditionText(o.guards);if(!row.conditions.includes(condition))row.conditions.push(condition);if(o.note && !row.notes.includes(o.note))row.notes.push(o.note);groups.set(key,row);}
     return [...groups.values()];
   }
-  function chooseRoom(id:number){selected=id;selectedExit=null;selectedOutcome=null;}
-  async function chooseExit(key:string,to:number|null=null){selectedExit=key;selectedOutcome=to;await tick();fitExit();}
+  function chooseRoom(id:number){selected=id;selectedExit=null;selectedOutcome=null;if(details)details.scrollTop=0;}
+  async function chooseExit(key:string,to:number|null=null){selected=exitsByKey.get(key)!.from;selectedExit=key;selectedOutcome=to;await tick();if(details)details.scrollTop=0;fitExit();}
   function fitExit(){
     const points=[positions[selected],...active.flatMap(r=>routedEdge(r).points)];
     fitPoints(points,1.3);
@@ -119,10 +133,13 @@
       <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each contextRoutes as route (route.key)}
-          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} />
+          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+exitsByKey.get(route.exit)!.command+' from '+destinationName(route.from)+' to '+destinationName(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
+            <path class="route-hit" d={routeEdge(route)} />
+            <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} />
+          </g>
         {/each}
         {#each active as route (route.key)}
-          <g data-exit={route.exit} data-to={route.to} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
+          <g data-exit={route.exit} data-to={route.to} data-trace={route.key} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
             <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
@@ -162,12 +179,23 @@
     </svg>
     <span class="north" aria-label="North is up" title="North is up">↑</span>
   </div>
-  <section class="map-details" aria-live="polite" aria-label="Selected room">
-    <strong>{label(selected)}{debug?' #'+selected:''}{selected===location?' · You are here':''}</strong>
+  <section class="map-details" bind:this={details} aria-live="polite" aria-label="Selected room">
+    <strong>{selectedRoute?destinationName(selectedRoute.from)+' → '+destinationName(selectedRoute.to):label(selected)+' #'+selected}{!selectedRoute && selected===location?' · You are here':''}</strong>
+    {#if selectedRoute}
+      <section class="trace-details" aria-label="Selected route">
+        <p class="route-directionality"><strong>{returnRoute?'Bidirectional':debug?'One-way':'One-way in explored map'}</strong></p>
+        <p><strong>Command:</strong> {exitsByKey.get(selectedRoute.exit)!.command} · #{selectedRoute.from} → #{selectedRoute.to}</p>
+        <p><strong>Conditions:</strong> {routeConditions(selectedRoute)}</p>
+        {#if returnRoute}
+          <p><strong>Return command:</strong> {exitsByKey.get(returnRoute.exit)!.command} · #{returnRoute.from} → #{returnRoute.to}</p>
+          <p><strong>Return conditions:</strong> {routeConditions(returnRoute)}</p>
+        {/if}
+      </section>
+    {/if}
     <div class="exit-choices" aria-label="Room exits">
       {#each exits as item}
         <button class:chosen={selectedExit===item.exit.key} style:--exit-color={color(item.exit.key)} aria-label={'Select '+item.exit.command+' exit'} aria-pressed={selectedExit===item.exit.key} onclick={()=>chooseExit(item.exit.key)} title={item.exit.command}>
-          {item.exit.special?item.exit.command:({43:'→',44:'←',45:'↑',46:'↓',47:'↗',48:'↘',49:'↙',50:'↖'} as Record<number,string>)[item.exit.motion]}
+          <strong>{item.exit.command}</strong><span class="exit-destinations">{exitDestinations(item)}</span>
         </button>
       {/each}
       {#if selectedExit}<button onclick={()=>{selectedExit=null;selectedOutcome=null;}}>All exits</button>{/if}
@@ -176,11 +204,11 @@
       <p class="selected-command"><strong>{selectedData.exit.command}</strong>{selectedData.exit.outcomes.length>1?' · Conditional outcomes':''}</p>
       <ul class="outcomes">
         {#each outcomeRows as outcome}
-          <li><button onclick={()=>chooseExit(selectedData!.exit.key,outcome.to)} aria-label={'Trace '+(outcome.to===selected?'blocked outcome':label(outcome.to))}>{outcome.to===selected?'Blocked / returns here':label(outcome.to)}</button><span>{outcome.conditions.join(' OR ')}{outcome.notes.length?' · '+outcome.notes.join(' '):''}</span></li>
+          <li><button onclick={()=>chooseExit(selectedData!.exit.key,outcome.to)} aria-label={'Trace '+(outcome.to===selected?'blocked outcome':label(outcome.to))}>{outcome.to===selected?'Blocked / returns here':destinationName(outcome.to)}</button><span>{outcome.conditions.join(' OR ')}{outcome.notes.length?' · '+outcome.notes.join(' '):''}</span></li>
         {/each}
         {#if selectedData.unexplored}<li>Untraveled outcome — destination hidden.</li>{/if}
       </ul>
-    {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
+    {:else}<p>Choose an exit or a line to inspect its command, directionality, and conditions.</p>{/if}
   </section>
   <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Arrow: one-way · No arrow: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
@@ -193,12 +221,13 @@
   nav{display:flex;gap:6px;align-items:center;padding:6px 10px}nav span{margin-left:auto;color:#705d40;font-size:10px}
   .map-canvas{position:relative;min-height:0;flex:1;background:radial-gradient(ellipse at center,transparent 50%,#956b2e18),repeating-linear-gradient(0deg,#84663f06 0px,#84663f06 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 30px #8c5c2515}
   svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}svg:active{cursor:grabbing}.north{position:absolute;right:12px;top:10px;pointer-events:none;color:#67451f}
-  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#806743;stroke-width:1.6;opacity:.12}.route.conditional{stroke-dasharray:0 6}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#e8d6ae;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#826137;stroke-width:2.5;fill:#e8cd98}
+  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#806743;stroke-width:1.6;opacity:.12}.route.conditional{stroke-dasharray:0 6}.route.context-route{pointer-events:none}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#e8d6ae;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#826137;stroke-width:2.5;fill:#e8cd98}
   .exit-stub path{fill:none;stroke:#916a37;stroke-dasharray:4 4;stroke-width:2}.exit-label{font:10px ui-monospace,monospace;fill:#684622;paint-order:stroke;stroke:#e8d6ae;stroke-width:3px;pointer-events:none}
   .room-node{cursor:pointer}.room-box{fill:#f0e1c1;stroke:#a18457;stroke-width:1.5}.room-node.selected .room-box{stroke:#67451f;stroke-width:2.5}.room-node.current .room-box{fill:#e5c588;stroke:#795022;stroke-width:2.5}
   .room-label{font:500 28px ui-monospace,monospace;fill:#49331c;pointer-events:none}.room-id{font:8px ui-monospace,monospace;fill:#80643e;pointer-events:none}.you-dot{fill:#8a5424}.location-halo{fill:none;stroke:#8a5424;stroke-width:3;animation:location-pulse 1.8s ease-in-out infinite;pointer-events:none}
   @keyframes location-pulse{0%,100%{opacity:1}50%{opacity:.15}}@media(prefers-reduced-motion:reduce){.location-halo{animation:none}}
   .map-details{border-top:1px solid #b69b70;padding:8px 12px;max-height:280px;overflow:auto}.map-details strong{color:#67451f}.map-details p{margin:5px 0 0;font-size:10px;line-height:1.5}.map-legend{font-size:9px;line-height:1.4;color:#705d40;margin:0;padding:4px 12px 8px}
+  .trace-details{border-bottom:1px solid #b69b70;padding-bottom:6px;margin-bottom:6px}.exit-destinations{display:block;font-size:10px;margin-top:3px;font-weight:400;overflow-wrap:anywhere}.exit-choices button{text-align:left;flex:1 1 130px}.exit-choices button strong{font-size:12px}
   .exit-choices{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.exit-choices button{border-color:var(--exit-color,#a78958);color:var(--exit-color,#493824);min-width:44px}.exit-choices .chosen{background:#e3c99b;box-shadow:inset 0 0 0 1px var(--exit-color)}.outcomes{margin:4px 0 0;padding:0;list-style:none}.outcomes li{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.4;margin-top:3px}.outcomes button{flex:none;max-width:48%;text-align:left;min-height:36px;font-size:10px;padding:5px 8px}.outcomes span{color:#655138}.selected-command{color:#67451f}
   @media(max-width:500px){nav{gap:4px;padding:4px 6px}button{padding:6px 9px}nav span{font-size:9px}.map-details{max-height:260px}}
 </style>
