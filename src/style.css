@@ -81,12 +81,13 @@
   .command-entry { margin-top:7px; margin-bottom:3px }
   .inventory-strip { flex:none; padding:2px 10px; min-height:22px }
   .inventory-empty { font-size:10px }
-  .command-area { flex:none; padding:5px 10px }
+  .command-area { flex:none; padding:10px 12px }
   .movement-console { gap:4px }
-  .command-panel { column-gap:8px }
-  .command-form input { padding:6px 2px }
+  .command-panel { column-gap:12px; row-gap:8px }
+  .command-panel .command-form { gap:10px }
+  .command-form input { padding:8px; min-height:44px }
   .command-panel .send-button { padding:5px 8px }
-  .command-panel .statusbar { margin-top:4px; gap:10px }
+  .command-panel .statusbar { margin-top:6px; gap:10px }
   .direction-echo,.save-notice { margin:0; font-size:10px }
   .tools { flex:none; gap:2px; margin:0 }
   .tool-group { padding-right:4px }
