@@ -4,6 +4,7 @@
   import { onMount, tick } from 'svelte';
   import { gameData } from './data';
   import { createGame, OBJECT as O } from './engine';
+  import Rework from './Rework.svelte';
   import RoomScene from './RoomScene.svelte';
 
   type Render = { hash: string; version: string };
@@ -62,11 +63,11 @@
     rule.destination === 303 ? (room === 117 ? 122 : 117) : rule.destination
   ).filter(id => ids.includes(id) && id !== room))];
 
-  async function select(id: number, push = true) {
+  async function select(id: number, push = true, sceneState = 0) {
     if (!ids.includes(id)) id = room;
     if (room !== id) descriptionPane?.scrollTo(0, 0);
     room = id;
-    variant = 0;
+    variant = variants[id]?.[1][sceneState] ? sceneState : 0;
     // Continue comparing as the reviewer moves through the sequence.
     revision = compare ? 1 : 0;
     if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
@@ -79,14 +80,14 @@
   }
 
   function keyboard(event: KeyboardEvent) {
-    if (event.altKey || event.metaKey || event.ctrlKey || (event.target instanceof HTMLInputElement && event.target.type === 'number') ||
+    if (event.altKey || event.metaKey || event.ctrlKey || (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) ||
         (event.target instanceof HTMLSelectElement && event.target.matches(':focus-visible')) || document.querySelector('dialog[open]')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       select(room + (event.key === 'ArrowRight' ? 1 : -1));
     }
   }
-  function restore() { select(Number(location.hash.slice(1)) || 1, false); }
+  function restore() { const [id, state] = location.hash.slice(1).split('/').map(Number); select(id || 1, false, state || 0); }
   restore();
 </script>
 
@@ -94,7 +95,7 @@
 <svelte:window onkeydown={keyboard} onhashchange={restore} />
 <main>
   <header>
-    <div><span class="mark">✧</span> Adventure <span class="edition">/ &nbsp; Art review</span></div>
+    <div><span class="mark">✧</span> Adventure <span class="edition">/ &nbsp; Art review · v{__APP_VERSION__}</span></div>
     <nav>
       <button disabled={room === 1} onclick={() => select(room-1)} aria-label="Previous room">← <span>Previous</span></button>
       <input type="number" aria-label="Room number" min="1" max={ids.length} value={room}
@@ -139,12 +140,15 @@
     {/if}
     <aside bind:this={descriptionPane}>
       <small>Honeylight &nbsp; / &nbsp; Room {String(room).padStart(3,'0')}</small>
+      <details><summary>Room description and travel</summary>
       <p>{description}</p>
       {#if links.length}
         <div class="links"><small>Travel</small>
           {#each links as id}<button title={roomTitles[id]} onclick={() => select(id)}>{id}</button>{/each}
         </div>
       {/if}
+      </details>
+      <Rework scene={roomAsset(game)} {room} state={variant} renders={previous} viewed={selected?.hash} />
     </aside>
   </div>
   <div class="toolbar">
@@ -193,6 +197,7 @@
   .stage :global(.scene) { width:100%; margin:0 }
   aside { overflow:auto; padding:1em 1em 1em 0; scrollbar-color:#677564 transparent }
   p { font:clamp(15px,1.25vw,21px)/1.55 Georgia,serif; margin:1em 0; color:#eee8d9 }
+  summary { cursor:pointer; color:#cbd4c6; margin-top:10px; font-size:13px }
   .links { flex-wrap:wrap; gap:6px }
   .links small { color:#93a698; margin-right:6px }
   .links button { padding:5px 9px }
@@ -215,7 +220,7 @@
     padding:4px 9px; font:13px monospace; border-radius:3px; pointer-events:none }
   .comparing { grid-template-columns:1fr 1fr; height:auto; gap:12px }
   .comparing .stage { max-width:78vh }
-  .comparing aside { grid-column:1/-1; max-height:14vh; padding:0 }
+  .comparing aside { grid-column:1/-1; max-height:35vh; padding:0 }
   .comparing p { font-size:14px; margin:.3em 0 }
   .toolbar span { font-size:12px; color:#b2c3b8 }
   @media(max-width:800px) {
@@ -223,7 +228,7 @@
     .history { gap:5px }
     .history small { display:none }
     .comparing .stage { display:block; margin-bottom:8px; max-width:45vh }
-    .comparing aside { max-height:12vh }
+    .comparing aside { max-height:35vh }
     .edition, nav button span { display:none }
     nav { gap:5px }
     nav button { padding:8px 10px }
