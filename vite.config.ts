@@ -1,3 +1,4 @@
+import { artBacklog } from './scripts/art-backlog.ts';
 import { artHistory } from './scripts/art-history.ts';
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -15,6 +16,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     artHistory(),
+    artBacklog(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "icon-192.png", "icon-512.png"],

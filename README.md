@@ -117,3 +117,17 @@ The archive includes committed room images. Keep a desired iteration in a
 commit on main before replacing it. A squash merge retains the final version
 of a branch. Uncommitted drafts and individual intermediate commits from a
 squashed branch do not appear. Use a full clone to review the complete history.
+
+### Queuing artwork feedback
+
+In the local review app, use **Image rework** to request a regeneration or
+revert. Choose the current image or an earlier render as the source, add
+instructions, and click **Save request**. **Use render I’m viewing** selects
+the render shown by the history control. **Backlog** lists saved requests;
+revisit a room to update or remove its request. Save before closing the page.
+
+Requests are plain JSON files in `art-backlog/`, with exact source images in
+`art-backlog/sources/`. They are available to your coding agent directly and
+can be committed to carry them between machines. Nothing is regenerated or
+reverted until you ask the agent to process the backlog. Requests target
+backgrounds; scene states sharing a background also share its request.
