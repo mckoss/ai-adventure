@@ -20,6 +20,11 @@ INVENTORY
 WEST
 ```
 
+Tap the retro compass rose to send a movement command without opening the
+mobile keyboard. Recognized bearings light up; unavailable bearings are dimmed.
+Up and Down arrows appear where the room recognizes those commands. Locks and
+other puzzle obstacles still apply. Movement pauses while answering a question.
+
 Use `NORTH`, `SOUTH`, `UP`, `DOWN`, and other directions; abbreviations such as
 `N` and `SW` work. Try `LOOK`, `HELP`, `SCORE`, `TAKE`, `DROP`, `OPEN`, and
 `READ`. The classic vocabulary matches the first five letters of a word.

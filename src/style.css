@@ -25,3 +25,11 @@
   position:absolute; inset:0 0 auto; padding:6px 8px 14px;
   font:14px Georgia,serif; color:#fff4dc; background:linear-gradient(#0c0d0bd6,transparent);
 }
+
+.movement-console { display:flex; align-items:center; gap:24px; }
+.command-panel { flex:1; min-width:0; }
+.command-panel .statusbar { flex-wrap:wrap; }
+@media(max-width:760px) {
+  .movement-console { flex-direction:column; gap:12px; }
+  .command-panel { width:100%; }
+}
