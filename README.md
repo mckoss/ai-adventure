@@ -164,3 +164,7 @@ local Vite features; saved requests wait until image work is requested.
 Use `npm run test:review` for the local review browser checks.
 
 Inventory icons are interactive: tap food to eat, water to drink, or the lamp to toggle it. Other items open an action chooser; opening or canceling the chooser does not spend a turn. Typed commands remain available for every item. The app icon is a transparent cutout of the well house in room 1.
+
+Use **Map** in the game controls to see explored rooms and a pulsing current-room marker. Drag to pan, pinch or use +/− to zoom, **Fit map** to frame the explored area, and **Your location** to return to your room. Tap a node for its full name and known routes. Enable the game's **Debug mode** before opening Map to see all 140 rooms and room IDs.
+
+Map routes leave cardinal ports and enter opposite ports; arrows indicate travel direction, not necessarily a reciprocal exit. Up/Down and other commands use separate ports. Short dashed exits stop before revealing unvisited rooms. Routes show possible travel, including conditional puzzle outcomes; crossings are not junctions. Exploration is included in autosaves, checkpoints, and exported saves. Older saves recover visited rooms, but their unrecorded travel must be explored again. Reduced-motion settings replace the location pulse with a steady highlight.

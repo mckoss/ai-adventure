@@ -101,7 +101,9 @@ export interface GameState {
   pendingObject?: number;
 }
 export type Illustration = { room: number } | { item: number; prop: number };
+export type Movement = { from: number; to: number; motion: number };
 export interface TurnResult {
+  movements: Movement[];
   illustrations: Record<number, Illustration[]>;
   state: GameState;
   output: string[];
@@ -377,6 +379,7 @@ const vocab = (word: string, type?: number) => {
 };
 
 class Turn {
+  movements: Movement[] = [];
   output: string[] = [];
   illustrations: Record<number, Illustration[]> = {};
   illustrate(art: Illustration) {
@@ -819,12 +822,13 @@ class Turn {
           return;
         }
       }
-      this.enter(target, true);
+      this.enter(target, true, 0, motion);
       return;
     }
     this.say(12);
   }
-  enter(target: number, actors: boolean, depth = 0) {
+  enter(target: number, actors: boolean, depth = 0, motion?: number) {
+    const requested = target;
     const s = this.s;
     if (depth > 20) throw new Error("Forced travel loop");
     if (s.closing && target < 9 && target !== 0) {
@@ -841,6 +845,8 @@ class Turn {
           break;
         }
     const visible = !dark(s);
+    if (motion !== undefined && target === requested && target > 0)
+      this.movements.push({ from: s.location, to: target, motion });
     s.location = target;
     if (!target) {
       this.death();
@@ -867,7 +873,7 @@ class Turn {
           (c > 200 && c <= 300 && (carrying(s, id) || at(s, id))) ||
           (c > 300 && s.prop[id] !== Math.floor(c / 100) - 3)
         ) {
-          this.enter(t.destination, true, depth + 1);
+          this.enter(t.destination, true, depth + 1, 1);
           return;
         }
         while(i+1<rules.length && rules[i+1].encoded===t.encoded)i++;
@@ -1908,5 +1914,5 @@ export function step(state: GameState, input: string): TurnResult {
   const s = structuredClone(state),
     turn = new Turn(s);
   turn.command(input.trim());
-  return { state: s, output: turn.output.filter(Boolean), illustrations: turn.illustrations };
+  return { state: s, output: turn.output.filter(Boolean), illustrations: turn.illustrations, movements: turn.movements };
 }

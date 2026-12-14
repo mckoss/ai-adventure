@@ -1,5 +1,7 @@
 <script lang="ts">
   import { roomTitle } from './room-titles';
+  import CaveMap from './CaveMap.svelte';
+  import { explore, restoreExploration, type Exploration } from './cave-graph';
   import Compass from "./Compass.svelte";
   import RoomScene from "./RoomScene.svelte";
   import { onMount, onDestroy, tick } from 'svelte';
@@ -14,10 +16,12 @@
   const sessionKey = 'ai-adventure-session-v1';
   const debugKey = 'ai-adventure-debug';
   type Entry = { kind: 'story' | 'command' | 'notice'; text: string; art?: string[] };
-  type Save = { format: 'ai-adventure'; version: 1; state: GameState; entries: Entry[] };
+  type Save = { format: 'ai-adventure'; version: 1; state: GameState; entries: Entry[]; exploration?: Exploration };
   const newGame = () => step(createGame(crypto.getRandomValues(new Uint32Array(1))[0]), 'YES');
   const opening = newGame();
   let game = opening.state;
+  let exploration = restoreExploration(undefined, game);
+  let showMap = false;
   const scenes: Record<number, string> = {
     1: 'A brick springhouse at the end of a sunlit forest road',
     2: 'A wooded hill with a road descending toward the distant springhouse',
@@ -56,7 +60,7 @@
   let installPrompt: (Event & { prompt: () => Promise<void> }) | undefined;
 
   function snapshot(): Save {
-    return { format: 'ai-adventure', version: 1, state: game, entries: entries.slice(-500) };
+    return { format: 'ai-adventure', version: 1, state: game, exploration, entries: entries.slice(-500) };
   }
 
   function persist() {
@@ -76,6 +80,7 @@
       (entry.art === undefined || (Array.isArray(entry.art) && entry.art.length <= 3 &&
         entry.art.every(path => typeof path === 'string' && /^(rooms\/[0-9]{1,3}|items\/([0-9]{1,2}|lit|empty|oil|shards|vine|fallen))$/.test(path))))
     );
+    exploration = restoreExploration(value.exploration, restored);
     game = restored;
     entries = restoredEntries.length ? restoredEntries : describe(game).map(text => ({ kind: 'story', text }));
     command = '';
@@ -130,6 +135,7 @@
     command = '';
     notice = '';
     const result = step(game, text);
+    exploration = explore(exploration, result.movements, result.state);
     game = result.state;
     entries = [...entries, { kind: 'command', text }, ...result.output.map((text, i) => ({
       kind: 'story' as const, text,
@@ -205,6 +211,8 @@
   function restart() {
     const opening = newGame();
     game = opening.state;
+    exploration = restoreExploration(undefined, game);
+    showMap = false;
     entries = opening.output.map(text => ({ kind: 'story', text }));
     command = '';
     history = [];
@@ -338,6 +346,7 @@
     </section>
 
     <nav class="tools" aria-label="Game controls">
+      <button onclick={() => showMap = true}>Map</button>
       <div class="tool-group"><button onclick={save}>Save checkpoint</button><button onclick={restore} disabled={!hasSave}>Restore</button></div>
       <div class="tool-group"><button onclick={exportSave}>Export save</button><button onclick={() => fileInput.click()}>Import save</button><input class="sr-only" type="file" accept=".json,application/json" bind:this={fileInput} onchange={importSave} aria-label="Import saved game" tabindex="-1" /></div>
       <label class="debug-toggle"><input type="checkbox" bind:checked={debugMode} onchange={toggleDebug} /> Debug mode</label>
@@ -347,7 +356,7 @@
     {#if showRestart}<div class="restart-confirm" role="alert"><p>Begin again? Your current expedition will be replaced. A saved checkpoint will remain available.</p><button onclick={restart}>Begin new adventure</button><button onclick={() => { showRestart = false; }}>Keep exploring</button></div>{/if}
   </main>
 
-  <footer><button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
+  <footer>{#if !online}<span>Offline exploration</span>{/if}<button onclick={() => { showHelp = !showHelp; }} aria-expanded={showHelp}>Field guide</button><span>Based on the original Adventure by William Crowther &amp; Donald Woods.</span><a href="https://github.com/mckoss/ai-adventure" target="_blank" rel="noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></footer>
 </div>
 
 {#if selectedItem !== undefined}
@@ -362,3 +371,5 @@
     </div>
   </dialog>
 {/if}
+
+{#if showMap}<CaveMap {exploration} location={game.location || game.oldLocation || 1} debug={debugMode} onclose={() => showMap = false} />{/if}
