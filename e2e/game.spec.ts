@@ -9,7 +9,6 @@ async function command(page: Page, text: string) {
 }
 async function begin(page: Page) {
   await page.goto('./');
-  await command(page, 'no');
   await page.getByRole('checkbox', { name: 'Debug mode' }).check();
 }
 
@@ -135,7 +134,6 @@ test('mobile layout keeps the command form within the viewport', async ({ page }
 
 test('debug mode reveals room IDs and persists across navigation and reload', async ({ page }) => {
   await page.goto('./');
-  await command(page, 'no');
   await expect(page.locator('.statusbar')).not.toContainText('Location');
   const debug = page.getByRole('checkbox', { name: 'Debug mode' });
   await debug.check();
@@ -154,7 +152,6 @@ test('finished-game status includes the final completion bonus', async ({ page }
   // A synthetic winning save isolates the UI score rendering; the complete
   // command-by-command 350-point expedition is tested in walkthrough.test.ts.
   await page.goto('./');
-  await command(page, 'no');
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('ai-adventure-session-v1')!));
   const state = save.state;
   delete state.pending;
@@ -170,6 +167,7 @@ test('finished-game status includes the final completion bonus', async ({ page }
   state.ended = true;
   state.bonus = 133;
   state.tally = 0;
+  state.hinted = state.hinted.map(() => false);
   await page.getByLabel('Import saved game', { exact: true }).setInputFiles({
     name: 'finished-adventure.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ format: 'ai-adventure', version: 1, state, entries: [] })),
@@ -254,7 +252,6 @@ test('cave props disappear when collected and the dropped lit lamp illuminates t
 
 test('maze titles follow debug mode in both image sizes', async ({ page }) => {
   await page.goto('./');
-  await command(page, 'no');
   await page.evaluate(() => {
     const key = 'ai-adventure-session-v1';
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -282,7 +279,6 @@ test('compass highlights bearings, submits one turn, and clears a typed draft wi
   await page.goto('./');
   const compass = page.getByRole('navigation', { name: 'Movement compass' });
   await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeEnabled();
-  await command(page, 'no');
   await page.getByRole('checkbox', { name: 'Debug mode' }).check();
   await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeEnabled();
   await expect(compass.getByRole('button', { name: 'Move northeast', exact: true })).toBeDisabled();
@@ -430,6 +426,8 @@ test('compact mobile compass starts immediately and sits to the right of command
   await page.goto('./');
   const compass=page.getByRole('navigation',{name:'Movement compass'});
   const east=compass.getByRole('button',{name:'Move east',exact:true});
+  await expect(log(page)).toContainText('SOMEWHERE NEARBY IS COLOSSAL CAVE');
+  await expect(log(page)).not.toContainText('WOULD YOU LIKE INSTRUCTIONS');
   await expect(east).toBeEnabled();
   const bounds=await compass.boundingBox(), inputBounds=await commandInput(page).boundingBox();
   expect(bounds!.width).toBeLessThanOrEqual(104);
@@ -445,7 +443,34 @@ test('compact mobile compass starts immediately and sits to the right of command
   await page.getByRole('button',{name:'New adventure',exact:true}).click();
   await page.getByRole('button',{name:'Begin new adventure',exact:true}).click();
   await expect(east).toBeEnabled();
+  await expect(log(page)).toContainText('SOMEWHERE NEARBY IS COLOSSAL CAVE');
+  await expect(log(page)).not.toContainText('WOULD YOU LIKE INSTRUCTIONS');
   await east.click();
   await page.screenshot({path:'/tmp/adventure-input-compass-mobile.png',fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('mobile play surface fits a Pixel-sized viewport with compact inventory', async ({ page }) => {
+  for (const viewport of [{width:412,height:915},{width:412,height:800},{width:390,height:740}]) {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    await expect(page.getByRole('region',{name:'Current inventory'})).toContainText('Empty Inventory');
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+    const masthead=page.locator('.masthead');
+    await expect(masthead).toHaveCSS('position','static');
+    await page.getByRole('button',{name:'Move east',exact:true}).click();
+    await page.getByRole('button',{name:'Take BRASS LANTERN',exact:true}).click();
+    await page.getByRole('button',{name:'Take SET OF KEYS',exact:true}).click();
+    const inventory=page.getByRole('region',{name:'Current inventory'});
+    await expect(inventory.getByRole('img')).toHaveCount(2);
+    await expect(inventory).not.toContainText('Inventory');
+    expect((await inventory.boundingBox())!.height).toBeLessThanOrEqual(34);
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+    await command(page,'west');
+    await command(page,'depression');
+    await expect(page.getByRole('button',{name:'Move down',exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+    await page.screenshot({path:'/tmp/adventure-compact-pixel-'+viewport.height+'.png',fullPage:true});
+    await page.evaluate(()=>localStorage.clear());
+  }
 });

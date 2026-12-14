@@ -15,8 +15,9 @@
   const debugKey = 'ai-adventure-debug';
   type Entry = { kind: 'story' | 'command' | 'notice'; text: string; art?: string[] };
   type Save = { format: 'ai-adventure'; version: 1; state: GameState; entries: Entry[] };
-  const newGame = () => createGame(crypto.getRandomValues(new Uint32Array(1))[0]);
-  let game = newGame();
+  const newGame = () => step(createGame(crypto.getRandomValues(new Uint32Array(1))[0]), 'YES');
+  const opening = newGame();
+  let game = opening.state;
   const scenes: Record<number, string> = {
     1: 'A brick springhouse at the end of a sunlit forest road',
     2: 'A wooded hill with a road descending toward the distant springhouse',
@@ -32,7 +33,7 @@
   };
   $: roomDark = dark(game);
   $: scene = scenes[game.location] ?? gameData.long[game.location]?.replace(/\n/g, ' ');
-  let entries: Entry[] = describe(game).map(text => ({ kind: 'story', text }));
+  let entries: Entry[] = opening.output.map(text => ({ kind: 'story', text }));
   $: carried = inventoryItems(game);
   let directionEcho = '';
   let echoTimer: ReturnType<typeof setTimeout>;
@@ -89,7 +90,7 @@
   function submit() { directionEcho = ''; runCommand(command.trim(), true); }
 
   function move(command: string) {
-    if (game.pending?.kind === 'instructions') runCommand('NO', false);
+    if (game.pending?.kind === 'instructions') runCommand('YES', false);
     if (game.pending || game.ended) return;
     const text = ({ N:'NORTH', S:'SOUTH', E:'EAST', W:'WEST' } as Record<string,string>)[command] ?? command;
     runCommand(text, false);
@@ -185,8 +186,9 @@
   }
 
   function restart() {
-    game = newGame();
-    entries = describe(game).map(text => ({ kind: 'story', text }));
+    const opening = newGame();
+    game = opening.state;
+    entries = opening.output.map(text => ({ kind: 'story', text }));
     command = '';
     history = [];
     historyIndex = 0;
@@ -209,6 +211,7 @@
       hasSave = !!localStorage.getItem(saveKey);
       const session = localStorage.getItem(sessionKey);
       if (session) { restoreValue(session); notice = 'Your adventure has been resumed.'; }
+      else persist();
     } catch { notice = 'Start a new adventure, or import a saved game.'; }
     input?.focus();
     return () => {
@@ -280,13 +283,12 @@
       </div>
 
       <div class="inventory-strip" role="region" aria-label="Current inventory">
-        <span class="inventory-heading">Inventory</span>
         {#each carried as item (item.id)}
           <span class="inventory-icon" title={item.label}>
             {#if item.asset}<img src={import.meta.env.BASE_URL + 'items/' + item.asset + '.webp'} alt={item.label} />
             {:else}<span>{item.label}</span>{/if}
           </span>
-        {:else}<span class="inventory-empty">Empty</span>{/each}
+        {:else}<span class="inventory-empty">Empty Inventory</span>{/each}
       </div>
       <div class="command-area">
         <div class="movement-console">
