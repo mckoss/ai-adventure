@@ -111,15 +111,15 @@
   <div class="map-canvas">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (This map implements keyboard panning and zoom.) -->
     <svg bind:this={svg} role="application" aria-label="Dungeon map. Drag to pan, pinch or use buttons to zoom." tabindex="0" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up}>
-      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker><marker id="map-arrow-return" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each contextRoutes as route (route.key)}
-          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} />
+          <path class="route context-route" class:conditional={conditionalConnection(route)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} />
         {/each}
         {#each active as route (route.key)}
           <g data-exit={route.exit} data-to={route.to} role="button" tabindex="0" aria-label={'Trace '+mapExits.find(e=>e.key===route.exit)?.command+' exit to '+label(route.to)} onkeydown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();void chooseExit(route.exit,route.to);}}}>
             <path class="route-hit" d={routeEdge(route)} />
-            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end="url(#map-arrow)" marker-start={hasReturn(route)?"url(#map-arrow-return)":undefined} data-route={route.key} data-from={route.from} data-to={route.to} />
+            <path class="route highlight" class:conditional={route.conditional} style:stroke={color(route.exit)} d={routeEdge(route)} marker-end={hasReturn(route)?undefined:"url(#map-arrow)"} data-route={route.key} data-from={route.from} data-to={route.to} />
           </g>
         {/each}
         {#each view.exits.filter(e=>e.unexplored) as item (item.exit.key)}
@@ -173,7 +173,7 @@
       </ul>
     {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
   </section>
-  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Two arrows: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
+  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Arrow: one-way · No arrow: reciprocal · Dotted routes: conditional · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
 
 <style>
