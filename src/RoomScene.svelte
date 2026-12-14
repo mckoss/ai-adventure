@@ -8,6 +8,7 @@
   export let scene: string;
   export let debugMode = false;
   export let showItems = true;
+  export let darkened = false;
   export let ontake: ((id: number) => void) | undefined = undefined;
   let zoom: HTMLDialogElement;
   const base = import.meta.env.BASE_URL;
@@ -15,7 +16,7 @@
 </script>
 
 {#snippet illustration(enlarged = false)}
-  <span class="composition" class:cave={game.location >= 9}>
+  <span class="composition" class:cave={game.location >= 9} class:darkened>
     <button class="background" aria-label={enlarged ? 'Close illustration' : 'Enlarge room illustration'} onclick={() => enlarged ? zoom.close() : zoom.showModal()}>
     <img class="landscape" src={base + 'rooms/' + roomAsset(game) + '.webp'} alt={scene} width="1344" height="756" />
     <span class="room-title">{roomTitle(game.location, debugMode)}</span>
@@ -33,7 +34,7 @@
         <img class="cutout" alt={item.label} src={base + 'items/' + item.asset + '.webp'} />
         {#if ontake && takeCommand(item.id) && !('room' in item && item.room !== game.location)}
           <button class="take-object" aria-label={'Take ' + objectLabel(item.id)} title={'Take ' + objectLabel(item.id)}
-            disabled={!!game.pending || game.ended} onclick={() => ontake?.(item.id)}></button>
+            disabled={darkened || !!game.pending || game.ended} onclick={() => ontake?.(item.id)}></button>
         {/if}
       </span>
     {/each}
@@ -55,6 +56,7 @@
   .scene { margin:20px 0 20px 20px }
   .background { width:100% }
   .composition { display:block; position:relative; overflow:hidden; border-radius:5px }
+  .composition.darkened { filter:brightness(.05) }
   .landscape, .cutout { display:block; width:100%; height:auto }
   .room-title {
     position:absolute; inset:0 0 auto; text-align:left; z-index:1;
