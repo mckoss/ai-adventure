@@ -281,7 +281,7 @@ test('maze titles follow debug mode in both image sizes', async ({ page }) => {
 test('compass highlights bearings, submits one turn, and clears a typed draft without focusing the keyboard', async ({ page }) => {
   await page.goto('./');
   const compass = page.getByRole('navigation', { name: 'Movement compass' });
-  await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeDisabled();
+  await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeEnabled();
   await command(page, 'no');
   await page.getByRole('checkbox', { name: 'Debug mode' }).check();
   await expect(compass.getByRole('button', { name: 'Move east', exact: true })).toBeEnabled();
@@ -423,4 +423,29 @@ test('lamp changes dim the scene without moving the image or mobile compass', as
   await expect(scene.locator('.composition')).toHaveCSS('filter','none');
   expect(await scene.boundingBox()).toEqual(sceneBefore);
   await expect(page.getByRole('button',{name:'Take BLACK ROD',exact:true})).toBeEnabled();
+});
+
+test('compact mobile compass starts immediately and sits to the right of command input', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./');
+  const compass=page.getByRole('navigation',{name:'Movement compass'});
+  const east=compass.getByRole('button',{name:'Move east',exact:true});
+  await expect(east).toBeEnabled();
+  const bounds=await compass.boundingBox(), inputBounds=await commandInput(page).boundingBox();
+  expect(bounds!.width).toBeLessThanOrEqual(104);
+  expect(bounds!.x).toBeGreaterThan(inputBounds!.x+inputBounds!.width);
+  await east.click();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.location)).toBe(3);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ai-adventure-session-v1')!).state.turns)).toBe(1);
+  await expect(commandInput(page)).toHaveValue('');
+  await expect(page.getByRole('status')).toContainText('Sent: EAST');
+  await command(page,'quit');
+  await expect(compass.getByRole('button',{name:'Move west',exact:true})).toBeDisabled();
+  await command(page,'no');
+  await page.getByRole('button',{name:'New adventure',exact:true}).click();
+  await page.getByRole('button',{name:'Begin new adventure',exact:true}).click();
+  await expect(east).toBeEnabled();
+  await east.click();
+  await page.screenshot({path:'/tmp/adventure-input-compass-mobile.png',fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

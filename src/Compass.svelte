@@ -96,19 +96,21 @@
   .vertical button:hover:enabled { background:#af9c6138 }
   .instrument-note { font-size:8px; text-align:center; letter-spacing:.04em; color:#a9b095; line-height:1.5 }
   @media(max-width:760px) {
-    .navigation-instrument { width:128px; padding:4px; background:#101b17b8; border-color:#b7a16c88; backdrop-filter:blur(3px); box-shadow:0 2px 8px #0005 }
-    .navigation-instrument.has-vertical { width:178px }
+    .navigation-instrument { width:104px; padding:4px; background:#101b17b8; border-color:#b7a16c88; backdrop-filter:blur(3px); box-shadow:0 2px 8px #0005 }
+    .navigation-instrument.has-vertical { width:104px }
     .instrument-label,.instrument-note { display:none }
-    .instrument-body { gap:4px }
-    .rose { width:118px; height:118px }
-    .bearing { width:30px; height:30px; font-size:8px }
-    .bearing svg { width:13px; height:13px }
-    .vertical { gap:4px }
+    .instrument-body { gap:4px; flex-direction:column }
+    .rose { width:94px; height:94px }
+    .bearing { width:24px; height:24px; font-size:7px }
+    .bearing svg { width:11px; height:11px }
+    .vertical { gap:4px; flex-direction:row }
     .vertical button { min-height:44px; padding:2px }
     .vertical button span { font-size:20px }
-    .size-toggle { display:block; position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:30px; height:30px; padding:0; border:1px solid #a3956388; border-radius:50%; color:#ffe2a0; background:#19271ee8; font:18px monospace; cursor:pointer }
+    .size-toggle { display:block; position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:24px; height:24px; padding:0; border:1px solid #a3956388; border-radius:50%; color:#ffe2a0; background:#19271ee8; font:18px monospace; cursor:pointer }
     .navigation-instrument.expanded { width:200px }
     .navigation-instrument.expanded.has-vertical { width:250px }
+    .expanded .instrument-body { flex-direction:row }
+    .expanded .vertical { flex-direction:column }
     .expanded .rose { width:190px; height:190px }
     .expanded .bearing { width:44px; height:44px; font-size:10px }
     .expanded .bearing svg { width:19px; height:19px }

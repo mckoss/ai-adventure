@@ -21,9 +21,10 @@ WEST
 ```
 
 Tap the retro compass rose to send a movement command without opening the
-mobile keyboard. On phones, it overlays the room image in a compact translucent
+mobile keyboard. On phones, it sits beside the command input in a compact
 panel; tap its center + to expand the targets. Direction taps clear the command
-box and briefly display the equivalent text command. Recognized bearings light up; unavailable bearings are dimmed.
+box and briefly display the equivalent text command. At the opening question,
+a direction tap skips the optional instructions and starts moving immediately. Recognized bearings light up; unavailable bearings are dimmed.
 Up and Down arrows appear where the room recognizes those commands. Locks and
 other puzzle obstacles still apply. Movement pauses while answering a question.
 

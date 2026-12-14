@@ -89,6 +89,7 @@
   function submit() { directionEcho = ''; runCommand(command.trim(), true); }
 
   function move(command: string) {
+    if (game.pending?.kind === 'instructions') runCommand('NO', false);
     if (game.pending || game.ended) return;
     const text = ({ N:'NORTH', S:'SOUTH', E:'EAST', W:'WEST' } as Record<string,string>)[command] ?? command;
     runCommand(text, false);
@@ -252,7 +253,6 @@
         {#if scene}
           <div class="scene-panel">
             {#key game.location}<RoomScene {game} {scene} {debugMode} ontake={takeObject} darkened={roomDark} />{/key}
-            <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>
           </div>
         {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable expedition log must be keyboard accessible.) -->
@@ -290,8 +290,7 @@
       </div>
       <div class="command-area">
         <div class="movement-console">
-          <div class="desktop-compass"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>
-          {#if !scene}<div class="mobile-compass no-scene"><Compass location={game.location} paused={!!game.pending} ended={game.ended} onmove={move} /></div>{/if}
+          <div class="desktop-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} /></div>
           <div class="command-panel">
             {#if directionEcho}<div class="direction-echo" role="status">Sent: <strong>{directionEcho}</strong></div>{/if}
             {#if notice}<p class="save-notice" role="status">{notice}</p>{/if}
@@ -316,6 +315,7 @@
               />
               <button class="send-button" type="button" onclick={submit} disabled={!command.trim() || game.ended} aria-label="Submit command">Enter <span aria-hidden="true">↵</span></button>
             </div>
+            <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} /></div>
             <div class="statusbar"><span>Turn <strong>{game.turns}</strong></span><span>Score <strong>{score(game, game.ended)}</strong> / 350</span>{#if debugMode}<span>Location <strong>{game.location}</strong></span>{/if}<span class="autosave-label">{autosaveAvailable ? 'Progress autosaved' : 'Autosave unavailable'}</span></div>
           </div>
         </div>
