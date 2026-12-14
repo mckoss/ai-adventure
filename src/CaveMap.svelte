@@ -3,7 +3,7 @@
   import type { Exploration } from './cave-graph';
   import { exitView, mapExits, mapRoutes, conditionText, type Outcome } from './map-exits';
   import { positions, port, routeEdge, routedEdge, stubPath, stubEnd, NODE_RADIUS } from './cave-layout';
-  import { mapRoomLabel } from './map-labels';
+  import { mapRoomLabel, mapLabelLines } from './map-labels';
   import { roomTitle } from './room-titles';
   export let exploration:Exploration;
   export let location:number;
@@ -43,7 +43,7 @@
       // Re-measure after scaling: SVG glyph metrics can be rounded differently
       // by browser/platform and do not always scale linearly at overview zoom.
       for(let attempt=0;attempt<6;attempt++){
-        const width=node.getComputedTextLength(),box=node.getBBox();
+        const box=node.getBBox(),width=box.width;
         const corner=Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)));
         if(width<=0 || corner<=0)break;
         const ratio=Math.min(1,(NODE_RADIUS*2-18)/width,(NODE_RADIUS-8)/corner);
@@ -141,7 +141,11 @@
             <title>{label(id)}{id===location?' — You are here':''}</title>
             {#if id===location}<circle class="location-halo" r={NODE_RADIUS+6} />{/if}
             <circle class="room-box" r={NODE_RADIUS} />
-            <text class="room-label" use:fitLabel={{text:mapRoomLabel(id,debug),scale}} text-anchor="middle" dominant-baseline="central" y="0">{mapRoomLabel(id,debug)}</text>
+            <text class="room-label" aria-label={mapRoomLabel(id,debug)} use:fitLabel={{text:mapRoomLabel(id,debug),scale}} text-anchor="middle" dominant-baseline="central">
+              {#each mapLabelLines(mapRoomLabel(id,debug)) as line,i}
+                <tspan x="0" y={mapLabelLines(mapRoomLabel(id,debug)).length===1?'0':(i===0?'-.55em':'.55em')}>{line}</tspan>
+              {/each}
+            </text>
             {#if debug}<text class="room-id" text-anchor="middle" x="0" y={-NODE_RADIUS+18}>{id}</text>{/if}
             {#if id===location}<circle cx="0" cy={NODE_RADIUS-13} r="3" class="you-dot" />{/if}
           </g>

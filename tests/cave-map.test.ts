@@ -3,7 +3,7 @@ import { caveEdges, roomIds, explore, restoreExploration, visibleMap, preferredE
 import { positions, port, routeEdge, routedEdge, layoutReport, NODE_RADIUS } from '../src/cave-layout';
 import { mapExits, mapRoutes, exitView } from '../src/map-exits';
 import { exitPort, routeTerminals, ROUTE_STEP, ESCAPE_RADIUS, compactPoints } from '../src/map-routing';
-import { mapRoomLabel } from '../src/map-labels';
+import { mapRoomLabel, mapLabelLines } from '../src/map-labels';
 import { createGame, step, OBJECT as O } from '../src/engine';
 
 it('includes every room and conditional/special destinations without message nodes',()=>{
@@ -63,8 +63,15 @@ it('places nonoverlapping rooms and routes edges outside node interiors with cor
   }
 },20000);
 
-it('uses one-word labels and prefers compass routes without losing saved synonym travel',()=>{
-  for(const id of roomIds) expect(mapRoomLabel(id)).toMatch(/^[A-Za-z0-9]+$/);
+it('uses unique wrapped labels and prefers compass routes without losing saved synonym travel',()=>{
+  expect(new Set(roomIds.map(id=>mapRoomLabel(id))).size).toBe(roomIds.length);
+  for(const id of roomIds){
+    expect(mapRoomLabel(id)).toBe(mapRoomLabel(id,true));
+    expect(mapLabelLines(mapRoomLabel(id)).length).toBeLessThanOrEqual(2);
+  }
+  expect(mapRoomLabel(14)).toBe('Pit Top');
+  expect(mapRoomLabel(20)).toBe('Pit Bottom');
+  expect(mapLabelLines('Pit Top 2')).toEqual(['Pit','Top 2']);
   const synonym=caveEdges.find(e=>e.from===1 && e.to===2 && e.direction.label==='Up')!;
   expect(preferredEdge(synonym).direction.label).toBe('W');
   expect(routeLabel(synonym)).toBe('');
