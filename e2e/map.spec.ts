@@ -24,7 +24,7 @@ test('map reveals only visited rooms, retains exploration and highlights the cur
   await expect(map(page).locator('.route')).toHaveCount(1);
   await page.getByRole('button',{name:'Zoom in',exact:true}).click();
   await page.getByRole('button',{name:'Your location',exact:true}).click();
-  await expect(map(page).getByRole('region',{name:'Selected room'})).toContainText('Well House · You are here');
+  await expect(map(page).getByRole('region',{name:'Selected room'})).toContainText('Well House #3 · You are here');
   await page.screenshot({path:'/tmp/cave-map-explored-mobile.png'});
   await page.keyboard.press('Escape');await expect(map(page)).toHaveCount(0);
   await page.getByRole('button',{name:'New adventure',exact:true}).click();await page.getByRole('button',{name:'Begin new adventure',exact:true}).click();
@@ -123,10 +123,15 @@ test('King exits isolate outgoing routes and explain conditional outcomes on mob
   await expect(dialog.locator('.route.highlight')).toHaveCSS('stroke-dasharray','0px, 6px');
   await expect(details).toContainText('snake removed');await expect(details).toContainText('snake still blocks the way');
   await page.screenshot({path:'/tmp/cave-map-king-north-mobile.png'});
-  const hit=dialog.locator('.route-hit');
+  const hit=dialog.locator('.route.highlight').locator('..').locator('.route-hit');
   const midpoint=await hit.evaluate(el=>{const path=el as SVGPathElement,p=path.getPointAtLength(path.getTotalLength()/2);return new DOMPoint(p.x,p.y).matrixTransform(path.getScreenCTM()!).toJSON();});
   await page.mouse.click(midpoint.x,midpoint.y);
   await expect(dialog.locator('.route.highlight')).toHaveAttribute('data-to','28');
+  const trace=dialog.getByRole('region',{name:'Selected route'});
+  await expect(trace).toContainText('Bidirectional');
+  await expect(trace).toContainText('snake removed');
+  await expect(trace).toContainText('Command: North · #19 → #28');
+  await expect(trace).toContainText('Return command: South · #28 → #19');
   await details.getByRole('button',{name:'Trace blocked outcome'}).click();
   await expect(dialog.locator('.route.highlight')).toHaveCount(0);
   await details.getByRole('button',{name:'All exits'}).click();
@@ -144,4 +149,33 @@ test('King exits isolate outgoing routes and explain conditional outcomes on mob
   await expect(details).toContainText('Untraveled outcome — destination hidden.');
   await expect(dialog).not.toContainText('Low Passage');
   await expect(dialog.locator('.route')).toHaveCount(0);
+});
+
+
+test('room exits show destination IDs and background traces select their own route details',async({page})=>{
+  await page.setViewportSize({width:412,height:800});await page.goto('./');
+  await page.getByRole('checkbox',{name:'Debug mode'}).check();
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  const dialog=map(page),details=dialog.getByRole('region',{name:'Selected room'});
+  await expect(details.getByRole('button',{name:'Select West exit',exact:true})).toContainText('Hill #2');
+  const west=dialog.locator('[data-trace="1/44>2"]');
+  await expect(west.locator('.route')).not.toHaveAttribute('marker-start');
+  await expect(west.locator('.route')).not.toHaveAttribute('marker-end');
+  await west.focus();await page.keyboard.press('Enter');
+  const trace=dialog.getByRole('region',{name:'Selected route'});
+  await expect(trace).toContainText('Bidirectional');
+  await expect(trace).toContainText('Command: West · #1 → #2');
+  await expect(trace).toContainText('Return command: East · #2 → #1');
+  const background=dialog.locator('[data-trace="2/45>1"]');
+  await expect(background.locator('.route')).toHaveAttribute('marker-end','url(#map-arrow)');
+  await background.focus();await page.keyboard.press('Enter');
+  await expect(details.locator(':scope > strong')).toHaveText('Hill #2 → Road #1');
+  await expect(trace).toContainText('One-way');
+  await expect(trace).toContainText('Command: North · #2 → #1');
+  await expect(trace).toContainText('No travel-table condition');
+  await expect(trace).not.toContainText('Return command');
+  await page.screenshot({path:'/tmp/cave-map-trace-details.png'});
+  await dialog.locator('[data-room="1"]').focus();await page.keyboard.press('Enter');
+  await expect(trace).toHaveCount(0);
+  await expect(details.getByRole('button',{name:'Select West exit',exact:true})).toContainText('Hill #2');
 });
