@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { caveEdges, roomIds, explore, restoreExploration, visibleMap, preferredEdge, routeLabel } from '../src/cave-graph';
 import { positions, port, routeEdge, routedEdge, layoutReport, NODE_RADIUS } from '../src/cave-layout';
-import { mapExits, mapRoutes, exitView } from '../src/map-exits';
+import { mapExits, mapRoutes, exitView, mapCommandLabel, commandName } from '../src/map-exits';
 import { exitPort, routeTerminals, ROUTE_STEP, ESCAPE_RADIUS, compactPoints } from '../src/map-routing';
 import { mapRoomLabel, mapLabelLines } from '../src/map-labels';
 import { createGame, step, OBJECT as O } from '../src/engine';
@@ -203,4 +203,23 @@ it('uses a clean channel for King west and retains the required north-going retu
     expect(points[1].x).toBe(points[0].x);
     expect(points[1].y).toBeLessThan(points[0].y);
   }
+});
+
+
+it('masks unused secret commands, remembers attempts, and migrates learned travel from old saves',()=>{
+  const game=step(createGame(),'YES').state;
+  const xyzzy=mapExits.find(e=>e.key==='3/62')!,plugh=mapExits.find(e=>e.key==='3/65')!,plover=mapExits.find(e=>e.motion===71)!;
+  const unseen={version:1 as const,visited:[1,3,11,33,100],traveled:[]};
+  for(const exit of [xyzzy,plugh,plover]){
+    expect(mapCommandLabel(exit,unseen,false)).toBe('<secret word>');
+    expect(mapCommandLabel(exit,unseen,true)).toBe(exit.command);
+  }
+  const attempted=explore(unseen,[],game,'say xyzzy');
+  expect(mapCommandLabel(xyzzy,attempted,false)).toBe('XYZZY');
+  expect(mapCommandLabel(plugh,attempted,false)).toBe('<secret word>');
+  expect(restoreExploration(JSON.parse(JSON.stringify(attempted)),game).usedSecretWords).toEqual([62]);
+  const edge=caveEdges.find(e=>e.from===3 && e.to===11 && e.motions.includes(62))!;
+  expect(mapCommandLabel(xyzzy,{...unseen,traveled:[edge.key]},false)).toBe('XYZZY');
+  expect(restoreExploration({...unseen,usedSecretWords:[62,62,999,'65',null]},game).usedSecretWords).toEqual([62]);
+  expect(commandName(5)).toBe('Downstream');expect(commandName(30)).toBe('Down');
 });

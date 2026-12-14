@@ -179,3 +179,25 @@ test('room exits show destination IDs and background traces select their own rou
   await expect(trace).toHaveCount(0);
   await expect(details.getByRole('button',{name:'Select West exit',exact:true})).toContainText('Hill #2');
 });
+
+
+test('unused magic words stay masked in normal maps, including labels and details',async({page})=>{
+  await page.setViewportSize({width:412,height:800});await page.goto('./');await command(page,'east');
+  await page.getByRole('button',{name:'Map',exact:true}).click();
+  const dialog=map(page),details=dialog.getByRole('region',{name:'Selected room'});
+  await expect(details.getByRole('button',{name:'Select Downstream exit',exact:true})).toBeVisible();
+  const hidden=details.getByRole('button',{name:'Select <secret word> exit',exact:true});
+  await expect(hidden).toHaveCount(2);await hidden.last().click();
+  await expect(details.locator('.selected-command')).toContainText('<secret word>');
+  expect(await dialog.innerHTML()).not.toMatch(/XYZZY|PLUGH|PLOVER/);
+  await page.getByRole('button',{name:'Close map'}).click();
+  await page.getByRole('checkbox',{name:'Debug mode'}).check();await page.getByRole('button',{name:'Map',exact:true}).click();
+  await expect(details.getByRole('button',{name:'Select PLUGH exit',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Close map'}).click();await page.getByRole('checkbox',{name:'Debug mode'}).uncheck();
+  await command(page,'west');await command(page,'xyzzy'); // An attempt counts even where the word has no effect.
+  await command(page,'east');await page.reload();await page.getByRole('button',{name:'Map',exact:true}).click();
+  await expect(details.getByRole('button',{name:'Select XYZZY exit',exact:true})).toBeVisible();
+  await expect(hidden).toHaveCount(1);
+  expect(await dialog.innerHTML()).not.toMatch(/PLUGH|PLOVER/);
+  await page.screenshot({path:'/tmp/cave-map-secret-words.png'});
+});
