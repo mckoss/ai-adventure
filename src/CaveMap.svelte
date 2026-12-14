@@ -40,11 +40,16 @@
     const fit=()=>{
       if(disposed)return;
       node.style.fontSize='28px';
-      const width=node.getComputedTextLength(),box=node.getBBox();
-      const corner=Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)));
-      // Font ascent and baseline metrics differ across platforms. Fit the entire
-      // glyph box inside the circle, not just its horizontal advance.
-      if(width>0 && corner>0)node.style.fontSize=28*Math.min(1,(NODE_RADIUS*2-18)/width,(NODE_RADIUS-8)/corner)+'px';
+      // Re-measure after scaling: SVG glyph metrics can be rounded differently
+      // by browser/platform and do not always scale linearly at overview zoom.
+      for(let attempt=0;attempt<6;attempt++){
+        const width=node.getComputedTextLength(),box=node.getBBox();
+        const corner=Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)));
+        if(width<=0 || corner<=0)break;
+        const ratio=Math.min(1,(NODE_RADIUS*2-18)/width,(NODE_RADIUS-8)/corner);
+        if(ratio>=1)break;
+        node.style.fontSize=parseFloat(node.style.fontSize)*ratio*.98+'px';
+      }
     };
     fit();void document.fonts.ready.then(fit);
     return {update(next:string){if(next!==text){text=next;queueMicrotask(fit);}},destroy(){disposed=true;}};
