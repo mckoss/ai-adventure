@@ -317,7 +317,7 @@
       </div>
       <div class="command-area">
         <div class="movement-console">
-          <div class="desktop-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} /></div>
+          <div class="desktop-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} onmap={openMap} /></div>
           <div class="command-panel">
             {#if directionEcho}<div class="direction-echo" role="status">Sent: <strong>{directionEcho}</strong></div>{/if}
             {#if notice}<p class="save-notice" role="status">{notice}</p>{/if}
@@ -342,7 +342,7 @@
               />
               <button class="send-button" type="button" onclick={submit} disabled={!command.trim() || game.ended} aria-label="Submit command">Enter <span aria-hidden="true">↵</span></button>
             </div>
-            <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} /></div>
+            <div class="mobile-compass"><Compass location={game.location} paused={!!game.pending && game.pending.kind !== 'instructions'} ended={game.ended} onmove={move} onmap={openMap} /></div>
             <div class="statusbar"><span>Turn <strong>{game.turns}</strong></span><span>Score <strong>{score(game, game.ended)}</strong> / 350</span>{#if debugMode}<span>Location <strong>{game.location}</strong></span>{/if}<span class="autosave-label">{autosaveAvailable ? 'Progress autosaved' : 'Autosave unavailable'}</span></div>
           </div>
         </div>
@@ -350,7 +350,6 @@
     </section>
 
     <nav class="tools" aria-label="Game controls">
-      <button onclick={openMap}>Map</button>
       <div class="tool-group"><button onclick={save}>Save checkpoint</button><button onclick={restore} disabled={!hasSave}>Restore</button></div>
       <div class="tool-group"><button onclick={exportSave}>Export save</button><button onclick={() => fileInput.click()}>Import save</button><input class="sr-only" type="file" accept=".json,application/json" bind:this={fileInput} onchange={importSave} aria-label="Import saved game" tabindex="-1" /></div>
       <label class="debug-toggle"><input type="checkbox" bind:checked={debugMode} onchange={toggleDebug} /> Debug mode</label>

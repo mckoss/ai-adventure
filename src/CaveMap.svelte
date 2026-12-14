@@ -27,7 +27,23 @@
   $: activeKeys=new Set(active.map(r=>r.key));
   $: destinations=new Set(active.map(r=>r.to));
   $: outcomeRows=groupOutcomes(selectedData?.known??[]);
-  const colors=['#edc575','#7ed9bd','#8dbef4','#dba2ee','#f4a391','#c3dd83','#e9b6ce','#98d5e5'];
+  const colors=['#865311','#286456','#355d82','#75476f','#9b4230','#576223','#873e59','#32676c'];
+  // Measure the rendered font so short names can grow without stretching letters
+  // or changing the uniform node diameter. Refit after web fonts become available.
+  function fitLabel(node:SVGTextElement, text:string) {
+    let disposed=false;
+    const fit=()=>{
+      if(disposed)return;
+      node.style.fontSize='28px';
+      const width=node.getComputedTextLength(),box=node.getBBox();
+      const corner=Math.hypot(Math.max(Math.abs(box.x),Math.abs(box.x+box.width)),Math.max(Math.abs(box.y),Math.abs(box.y+box.height)));
+      // Font ascent and baseline metrics differ across platforms. Fit the entire
+      // glyph box inside the circle, not just its horizontal advance.
+      if(width>0 && corner>0)node.style.fontSize=28*Math.min(1,(NODE_RADIUS*2-18)/width,(NODE_RADIUS-8)/corner)+'px';
+    };
+    fit();void document.fonts.ready.then(fit);
+    return {update(next:string){if(next!==text){text=next;queueMicrotask(fit);}},destroy(){disposed=true;}};
+  }
   function color(key:string){return colors[Math.max(0,exits.findIndex(e=>e.exit.key===key))%colors.length];}
   function groupOutcomes(outcomes:Outcome[]){
     const groups=new Map<string,{to:number;message?:number;conditions:string[];notes:string[]}>();
@@ -90,7 +106,7 @@
   <div class="map-canvas">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (This map implements keyboard panning and zoom.) -->
     <svg bind:this={svg} role="application" aria-label="Dungeon map. Drag to pan, pinch or use buttons to zoom." tabindex="0" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up}>
-      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8ca480" /></marker></defs>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#715536" /></marker></defs>
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         {#each view.routes.filter(r=>!activeKeys.has(r.key)) as route (route.key)}
           <path class="route context-route" d={routeEdge(route)} marker-end="url(#map-arrow)" data-route={route.key} />
@@ -115,7 +131,7 @@
             <title>{label(id)}{id===location?' — You are here':''}</title>
             {#if id===location}<circle class="location-halo" r={NODE_RADIUS+6} />{/if}
             <circle class="room-box" r={NODE_RADIUS} />
-            <text class="room-label" text-anchor="middle" y="4">{mapRoomLabel(id,debug)}</text>
+            <text class="room-label" use:fitLabel={mapRoomLabel(id,debug)} text-anchor="middle" dominant-baseline="central" y="0">{mapRoomLabel(id,debug)}</text>
             {#if debug}<text class="room-id" text-anchor="middle" x="0" y={-NODE_RADIUS+18}>{id}</text>{/if}
             {#if id===location}<circle cx="0" cy={NODE_RADIUS-13} r="3" class="you-dot" />{/if}
           </g>
@@ -152,23 +168,23 @@
       </ul>
     {:else}<p>Choose an exit to trace it. Only outgoing routes are highlighted.</p>{/if}
   </section>
-  <p class="map-legend">Glowing room: you · Colored tracks: selected room’s exits · Dashed stubs: unexplored · Crossings are not junctions.</p>
+  <p class="map-legend">Pulsing ring: you · Colored tracks: selected room’s exits · Dashed stubs: unexplored · Crossings are not junctions.</p>
 </dialog>
 
 <style>
-  .cave-map{position:fixed;inset:8px;width:calc(100vw - 16px);height:calc(100dvh - 16px);max-width:1400px;max-height:none;margin:auto;padding:0;border:1px solid #8d9872;border-radius:10px;background:#101b16;color:#d6dfc8;font:12px ui-monospace,monospace;overflow:hidden}
+  .cave-map{position:fixed;inset:8px;width:calc(100vw - 16px);height:calc(100dvh - 16px);max-width:1400px;max-height:none;margin:auto;padding:0;border:1px solid #96784e;border-radius:10px;background:radial-gradient(ellipse at 35% 20%,#f5e9ce80,transparent 65%),#e8d6ae;box-shadow:0 12px 70px #0008,inset 0 0 45px #8c5c2520;color:#493824;font:12px ui-monospace,monospace;overflow:hidden}
   .cave-map[open]{display:flex;flex-direction:column}.cave-map::backdrop{background:#000b}
-  header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #47503e;gap:10px}h2{font-size:17px;margin:0 0 3px;color:#edc183}header span{font-size:10px;color:#9eaf91}
-  button{background:#243128;color:#dbe4c9;border:1px solid #63714f;border-radius:4px;min-height:44px;padding:7px 12px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #edc183;outline-offset:3px}.room-node,.exit-port,[data-exit]{outline:none}.room-node:focus-visible .room-box{stroke:#fff1b8;stroke-width:3;stroke-dasharray:3 3}.exit-port:focus-visible .port-dot{stroke:#fff;stroke-width:3}
-  nav{display:flex;gap:6px;align-items:center;padding:6px 10px}nav span{margin-left:auto;color:#a1b294;font-size:10px}
-  .map-canvas{position:relative;min-height:0;flex:1;background:radial-gradient(#71866a30 1px,transparent 1px);background-size:24px 24px}
-  svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}svg:active{cursor:grabbing}.north{position:absolute;right:12px;top:10px;pointer-events:none;color:#b5c39b}
-  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#62795c;stroke-width:1.6;opacity:.12}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#101b16;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#dfd5a2;stroke-width:2.5;fill:#283729}
-  .exit-stub path{fill:none;stroke:#c2aa70;stroke-dasharray:4 4;stroke-width:2}.exit-label{font:10px ui-monospace,monospace;fill:#d9c58e;paint-order:stroke;stroke:#101b16;stroke-width:3px;pointer-events:none}
-  .room-node{cursor:pointer}.room-box{fill:#1b2b21;stroke:#899975;stroke-width:1.5}.room-node.selected .room-box{stroke:#edc183;stroke-width:2.5}.room-node.current .room-box{fill:#34412a;stroke:#f0d185;stroke-width:2.5}
-  .room-label{font:11px ui-monospace,monospace;fill:#dce4cb;pointer-events:none}.room-id{font:8px ui-monospace,monospace;fill:#93a180;pointer-events:none}.you-dot{fill:#ffe29a}.location-halo{fill:none;stroke:#ffe29a;stroke-width:3;animation:location-pulse 1.8s ease-in-out infinite;pointer-events:none}
+  header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #b69b70;gap:10px}h2{font:600 20px Georgia,serif;letter-spacing:.03em;margin:0 0 3px;color:#67451f}header span{font-size:10px;color:#705d40}
+  button{background:#f1e2c4;color:#493824;border:1px solid #a78958;border-radius:4px;min-height:44px;padding:7px 12px;font:inherit;cursor:pointer}button:hover{background:#f7ebd2}button:focus-visible{outline:2px solid #67451f;outline-offset:3px}.room-node,.exit-port,[data-exit]{outline:none}.room-node:focus-visible .room-box{stroke:#513617;stroke-width:3;stroke-dasharray:3 3}.exit-port:focus-visible .port-dot{stroke:#513617;stroke-width:3}
+  nav{display:flex;gap:6px;align-items:center;padding:6px 10px}nav span{margin-left:auto;color:#705d40;font-size:10px}
+  .map-canvas{position:relative;min-height:0;flex:1;background:radial-gradient(ellipse at center,transparent 50%,#956b2e18),repeating-linear-gradient(0deg,#84663f06 0px,#84663f06 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 30px #8c5c2515}
+  svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}svg:active{cursor:grabbing}.north{position:absolute;right:12px;top:10px;pointer-events:none;color:#67451f}
+  .route{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:#806743;stroke-width:1.6;opacity:.12}.route.highlight{stroke-width:2;opacity:1;pointer-events:none}.route-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer;vector-effect:non-scaling-stroke}.exit-port{cursor:pointer}.port-hit{fill:transparent}.port-dot{stroke:#e8d6ae;stroke-width:1.5}.muted{opacity:.15}.room-node.destination .room-box{stroke:#826137;stroke-width:2.5;fill:#e8cd98}
+  .exit-stub path{fill:none;stroke:#916a37;stroke-dasharray:4 4;stroke-width:2}.exit-label{font:10px ui-monospace,monospace;fill:#684622;paint-order:stroke;stroke:#e8d6ae;stroke-width:3px;pointer-events:none}
+  .room-node{cursor:pointer}.room-box{fill:#f0e1c1;stroke:#a18457;stroke-width:1.5}.room-node.selected .room-box{stroke:#67451f;stroke-width:2.5}.room-node.current .room-box{fill:#e5c588;stroke:#795022;stroke-width:2.5}
+  .room-label{font:500 28px ui-monospace,monospace;fill:#49331c;pointer-events:none}.room-id{font:8px ui-monospace,monospace;fill:#80643e;pointer-events:none}.you-dot{fill:#8a5424}.location-halo{fill:none;stroke:#8a5424;stroke-width:3;animation:location-pulse 1.8s ease-in-out infinite;pointer-events:none}
   @keyframes location-pulse{0%,100%{opacity:1}50%{opacity:.15}}@media(prefers-reduced-motion:reduce){.location-halo{animation:none}}
-  .map-details{border-top:1px solid #47503e;padding:8px 12px;max-height:280px;overflow:auto}.map-details strong{color:#edc183}.map-details p{margin:5px 0 0;font-size:10px;line-height:1.5}.map-legend{font-size:9px;line-height:1.4;color:#9eaf91;margin:0;padding:4px 12px 8px}
-  .exit-choices{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.exit-choices button{border-color:var(--exit-color,#63714f);color:var(--exit-color,#dbe4c9);min-width:44px}.exit-choices .chosen{background:#3c4430;box-shadow:inset 0 0 0 1px var(--exit-color)}.outcomes{margin:4px 0 0;padding:0;list-style:none}.outcomes li{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.4;margin-top:3px}.outcomes button{flex:none;max-width:48%;text-align:left;min-height:36px;font-size:10px;padding:5px 8px}.outcomes span{color:#acba9d}.selected-command{color:#edc183}
+  .map-details{border-top:1px solid #b69b70;padding:8px 12px;max-height:280px;overflow:auto}.map-details strong{color:#67451f}.map-details p{margin:5px 0 0;font-size:10px;line-height:1.5}.map-legend{font-size:9px;line-height:1.4;color:#705d40;margin:0;padding:4px 12px 8px}
+  .exit-choices{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.exit-choices button{border-color:var(--exit-color,#a78958);color:var(--exit-color,#493824);min-width:44px}.exit-choices .chosen{background:#e3c99b;box-shadow:inset 0 0 0 1px var(--exit-color)}.outcomes{margin:4px 0 0;padding:0;list-style:none}.outcomes li{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.4;margin-top:3px}.outcomes button{flex:none;max-width:48%;text-align:left;min-height:36px;font-size:10px;padding:5px 8px}.outcomes span{color:#655138}.selected-command{color:#67451f}
   @media(max-width:500px){nav{gap:4px;padding:4px 6px}button{padding:6px 9px}nav span{font-size:9px}.map-details{max-height:260px}}
 </style>
